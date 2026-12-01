@@ -28,10 +28,6 @@
   --silhouette-opacity-dormant: 0;
   --silhouette-opacity-sensing: 0.3;
   --silhouette-opacity-awake: 1;
-  --silhouette-blur: 50;          /* px at the 1920px design; scales with the screen; the same at every state */
-  --silhouette-scale-sensing: 0.7394; /* Sensing star is this much smaller than Awake (Figma 623px / 843px) */
-  --silhouette-drop-sensing: 5.65svh; /* and sits this much lower */
-  --silhouette-inset: 12px;       /* how far inside the back ridge the silhouette is cut */
 
   /* ---- Panel Layers --------------------------------------------------- */
   --panel-tone: #ffffff;
@@ -43,6 +39,8 @@
   --ridge-damp-exp: 0.6;          /* narrow screens flatten ridges so they stay gentle */
   --ridge-damp-min: 0.4;
   --record-amp: 0.22;             /* how far the front ridge rises at full brightness (share of the height) */
+  --washi-opacity: 0.05;          /* paper grain on all three layers (always on) */
+  --creature-base: 52%;           /* where a creature's feet are, as a share of the layer height (the middle ridge covers them) */
   --note-tone: var(--text-muted);
 
   /* ---- Typography ----------------------------------------------------- */
@@ -179,8 +177,9 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
   position: absolute;
   inset: 0;
 }
-.scene > .silhouette,
 .scene > .layers { position: absolute; inset: 0; height: 100%; }
+
+.stage__foot-left { display: flex; align-items: baseline; gap: var(--space-4); min-width: 0; }
 
 .stage__foot {
   position: absolute;
@@ -195,56 +194,6 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-}
-
-/* ==========================================================================
-   Silhouette — behind the layers, cut to the back layer. Only opacity and transform change with
-   the lamp (cheap); the 50px blur never changes. Sizes are in --u, so they follow the screen.
-   ========================================================================== */
-
-.silhouette {
-  --u: max(calc(100vw / 1920), calc(100svh / 1080 * 0.45));
-  pointer-events: none;
-}
-.silhouette__fig {
-  position: absolute;
-  left: 50.64%;
-  top: 53.8%;
-  width: calc(843 * var(--u));
-  height: calc(801.7 * var(--u));
-  transform: translate(-50%, calc(-50% + var(--sil-drop, 1) * var(--silhouette-drop-sensing))) scale(var(--sil-scale, 0.7394));
-  opacity: var(--silhouette-opacity, var(--silhouette-opacity-dormant));
-  will-change: transform, opacity;
-}
-.silhouette__star {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: blur(calc(var(--silhouette-blur) * var(--u)));
-}
-.silhouette__star path { fill: var(--silhouette); }
-/* A real image or video replaces the star: its shape becomes a black silhouette. */
-.silhouette.is-image .silhouette__star,
-.silhouette.is-video .silhouette__star { display: none; }
-/* The mask sits on an inner layer and the blur on the figure, so the blur is applied after the mask. */
-.silhouette.is-image .silhouette__fig { filter: blur(calc(var(--silhouette-blur) * var(--u))); }
-.silhouette.is-image .silhouette__fig::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--silhouette);
-  -webkit-mask: var(--silhouette-src) center bottom / contain no-repeat;
-  mask: var(--silhouette-src) center bottom / contain no-repeat;
-}
-.silhouette__fig video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: brightness(0) blur(calc(var(--silhouette-blur) * var(--u)));
 }
 
 /* ==========================================================================
@@ -266,6 +215,15 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 .layer--back { filter: blur(var(--blur-back)); will-change: transform; }   /* own layer: the blur is cached while the front ridge moves */
 .layer--mid { filter: blur(var(--blur-mid)); will-change: transform; }
 .layer--front { filter: blur(var(--blur-front)); will-change: contents; }
+.layers > .layer--grain { pointer-events: none; }
+.layers .grain { fill-opacity: var(--washi-opacity); }
+
+/* Creatures: between the back and middle layers; the middle layer's top edge covers their feet */
+.creature-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.creature { position: absolute; bottom: calc(100% - var(--creature-base)); pointer-events: none; }
+.creature__mover { position: absolute; inset: 0; will-change: transform; transform-origin: 50% 100%; }
+.creature__stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; will-change: opacity; }
+.creature__stage ellipse { fill: var(--silhouette); }
 
 .layers .body {
   fill: var(--panel-tone);
@@ -276,6 +234,53 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
   stroke: var(--line);
   stroke-width: var(--hair);
 }
+.layers .ridge--soft { stroke-opacity: 0.7; }   /* back and middle: the mountain's outline, softer than the live ridge */
+
+/* ==========================================================================
+   Mountain picker — the first screen: 2x2, one screen, no scroll. All four outlines share one scale.
+   ========================================================================== */
+
+.select {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: calc(var(--title-top) + var(--type-display) * var(--type-display-lh) + var(--space-4));
+  padding: 0 var(--stage-margin) var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--gutter);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-sense) var(--ease-wake), visibility 0s linear var(--dur-sense);
+}
+[data-view="select"] .select { opacity: 1; visibility: visible; transition-delay: 0s; }
+[data-view="select"] .stage__foot { visibility: hidden; }
+
+.select__cell {
+  appearance: none;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  color: var(--text-muted);
+  --outline: var(--text-faint);
+}
+.select__cell:hover, .select__cell:focus-visible { color: var(--text); --outline: var(--text-muted); }
+.select__cell:focus-visible { outline: var(--hair) solid var(--shade-7); outline-offset: var(--space-1); }
+.select__outline { display: block; flex: 1 1 0; min-height: 0; width: 100%; overflow: visible; }
+.select__outline path { fill: none; stroke: var(--outline); stroke-width: var(--hair); vector-effect: non-scaling-stroke; }
+.select__name { padding-top: var(--space-3); font-size: var(--type-h3); line-height: var(--type-h3-lh); }
 
 /* ==========================================================================
    Note

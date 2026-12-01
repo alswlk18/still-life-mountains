@@ -11,14 +11,47 @@
   function reduced() { return mq.matches; }
 
   var lamp = SL.createLamp(cfg, reduced);
-  var layers = SL.initLayers(document.querySelector("[data-layers]"), document.querySelector(".silhouette"), cfg, reduced);
-  var applyTones = SL.initTones(document.querySelector(".scene"), document.getElementById("status"));
-  var silhouette = SL.initSilhouette(document.querySelector(".silhouette"), cfg);
+  var layers = SL.initLayers(document.querySelector("[data-layers]"), cfg, reduced);
+  var applyTones = SL.initTones(document.getElementById("status"));
+  var stage = document.querySelector(".stage");
+  var select = document.getElementById("select");
+  var changeBtn = document.getElementById("change-mountain");
+  // ?creature=halla-deer: every creature that comes is this slot (when it belongs to the mountain shown)
+  var creatures = SL.initCreatures(document.querySelector(".creature-layer"), { cfg: cfg, isReduced: reduced, pinned: params.get("creature") });
   var status = SL.initStatus(document.getElementById("status"));
   var sheet = SL.initSheet(document.getElementById("open-about"), document.getElementById("about"));
 
   SL.lamp = lamp;   // handy for tests and the console
-  lamp.onChange(function (s) { if (s === "ACTIVE") silhouette.pick(); });
+  SL.layers = layers; SL.creatures = creatures;
+  lamp.onChange(function (s) { if (s === "ACTIVE") creatures.activate(); else creatures.deactivate(); });
+
+  /* ---------- mountain: picker, memory, test parameters (?select, ?mountain=, ?creature=) ---------- */
+  var current = null;                  // the mountain shown, or null on the picker
+
+  function show(m, instant) {
+    current = m;
+    stage.setAttribute("data-view", m ? "main" : "select");
+    if (m) { select.setAttribute("inert", ""); } else { select.removeAttribute("inert"); }
+    layers.setMountain(m, instant);
+    creatures.setMountain(m ? m.id : null);
+    changeBtn.textContent = m ? m.nameEn : "";
+    if (m && lamp.getState() === "ACTIVE") creatures.activate();
+    if (m) changeBtn.blur();
+    else { var first = select.querySelector("button"); if (first && !instant) first.focus({ preventScroll: true }); }
+  }
+  SL.showMountain = function (id) { show(SL.data.mountain(id), true); };
+
+  changeBtn.addEventListener("click", function () { show(null); });
+
+  SL.data.ready.then(function () {
+    SL.initSelect(select, function (m) { SL.savedMountain.write(m.id); show(m); });
+    var pin = SL.data.slot(params.get("creature"));
+    var start = null;
+    if (params.get("mountain")) start = SL.data.mountain(params.get("mountain"));       // not saved
+    else if (pin && !params.has("select")) start = SL.data.mountain(pin.mountain);
+    else if (!params.has("select")) start = SL.data.mountain(SL.savedMountain.read());
+    show(start, true);
+  });
 
   /* ---------- test mode (F8): nothing is read from or written to a server ---------- */
   if (testMode) {
@@ -114,6 +147,7 @@
     var b = lamp.brightness(t);
     applyTones(b);
     layers.frame(t, b);
+    creatures.brightness(b);
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

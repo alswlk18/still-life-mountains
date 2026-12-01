@@ -2,9 +2,11 @@
    The curves are the ones drawn in Figma (frame 1920x1080), written as [x share of the width,
    y share of the height]. They are smoothed with smooth() (Catmull-Rom to cubic Béziers) and
    yAt(), taken unchanged from design-system/script.js.
-   The back and middle layers are fixed. The front layer's top edge is the ridge: it rests on its
-   Figma curve and the lamp's brightness lifts it. The newest value sits at the right edge and the
-   line flows left. */
+   Back and middle: the Figma curves are the default (select screen). Once a mountain is chosen the
+   back layer is its outline and the middle layer is a ridge derived from it (ridges.js); switching
+   interpolates the y of 64 samples over ~1200 ms. The front layer's top edge is the live ridge: it
+   rests on its Figma curve and the lamp's brightness lifts it. The newest value sits at the right
+   edge and the line flows left. Every layer carries the washi grain (a tiled paper texture). */
 (function (SL) {
   "use strict";
 
@@ -89,15 +91,42 @@
     return curve.d + " L" + curve.last[0].toFixed(2) + "," + (h + bleed) + " L" + curve.first[0].toFixed(2) + "," + (h + bleed) + " Z";
   }
 
+  /* ---------- mountain ridges ---------- */
+
+  var NS = 64;                        // samples per ridge (= SL.ridges.N)
+  var U0 = -0.1, U1 = 1.1;            // the ridges are drawn a little beyond both edges
+  var BACK_BASE = 0.30, BACK_TOP = 0.0757;   // back baseline; Hallasan peak = the old back layer's highest point
+  var MID_BASE = 0.46;                // mid baseline (its valleys sit here), share of the height
+  var MID_GAP = 0.015;                // mid stays at least this share of the height above the front ridge at full brightness
+  var EASE = [0.22, 0.61, 0.36, 1];   // --ease-wake
+
+  function bezierEase(x1, y1, x2, y2) {
+    function cx(t) { return 3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t; }
+    function cy(t) { return 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t; }
+    return function (x) {
+      var lo = 0, hi = 1, t = x;
+      for (var i = 0; i < 24; i++) { t = (lo + hi) / 2; if (cx(t) < x) lo = t; else hi = t; }
+      return cy(t);
+    };
+  }
+  var ease = bezierEase(EASE[0], EASE[1], EASE[2], EASE[3]);
+
   /* ---------- init ---------- */
 
-  // box: the .layers element. sil: the .silhouette element that shares its size.
-  SL.initLayers = function (box, sil, cfg, isReduced) {
+  // box: the .layers element. It holds the .creature-layer, which this puts between the back and middle layers.
+  SL.initLayers = function (box, cfg, isReduced) {
     var W = 0, H = 0, dm = 1, bleed = 64;
-    var front = null;                  // { body, ridge }
+    var front = null;                  // { body, grain, ridge }
+    var parts = {};                    // back / mid: { body, grain }
     var rest = null;                   // resting height of the front ridge, one value per pixel column
     var buf = [], lastT = 0, started = false;
     var lastB = -1;
+    var creatureEl = box.querySelector(".creature-layer");
+
+    var mountain = null;               // chosen mountain, or null = the default Figma ridges
+    var cur = null;                    // { back: [y px x NS], mid: [...] } as drawn now
+    var tr = null;                     // running transition { from, to, t0 }
+    var lastGuard = 0;
 
     // CSS values are read once per build, never per frame: reading them forces the browser to
     // recalculate styles, which is slow while the lamp is fading and styles keep changing.
@@ -119,13 +148,80 @@
     // lifted ridge height at column x for brightness v
     function ridgeY(x, v) { return restY(x) - H * recAmp * v * dm; }
 
-    /* The silhouette is cut to the area the back layer covers, so it only shows through a layer. */
-    function clipSilhouette(backPts) {
-      if (!sil) return;
-      var inset = parseFloat(cssRaw("--silhouette-inset")) || 0;
-      var c = smooth(backPts.map(function (p) { return [p[0], p[1] + inset]; }));
-      var d = c.d + " L" + c.last[0].toFixed(2) + "," + (H + 1) + " L" + c.first[0].toFixed(2) + "," + (H + 1) + " Z";
-      sil.style.clipPath = 'path("' + d + '")';
+    /* ----- targets: y (px) of the back and mid ridges at NS columns ----- */
+
+    function colX(i) { return (U0 + (U1 - U0) * i / (NS - 1)) * W; }
+    function toPts(arr) { return arr.map(function (y, i) { return [colX(i), y]; }); }
+
+    function defaultTarget() {
+      var out = {};
+      ["back", "mid"].forEach(function (key) {
+        var pts = layerPts(key), c = smooth(pts), a = [];
+        for (var i = 0; i < NS; i++) a.push(yAt(c, Math.max(pts[0][0], Math.min(pts[pts.length - 1][0], colX(i)))));
+        out[key] = a;
+      });
+      return out;
+    }
+
+    // Narrow screens show only the middle part of the outline, so it does not get steeper.
+    function windowOf() { return Math.max(0.5, 1 - (1 - dm) * 0.75); }
+
+    function mountainTarget(m) {
+      var hs = SL.ridges.forMountain(m), wx = windowOf(), scale = (BACK_BASE - BACK_TOP) * dm;
+      function at(a, u) {
+        var f = Math.max(0, Math.min(1, 0.5 + (u - 0.5) * wx)) * (NS - 1);
+        var j = Math.min(NS - 2, Math.floor(f)), t = f - j;
+        return a[j] + (a[j + 1] - a[j]) * t;
+      }
+      var back = [], mid = [];
+      for (var i = 0; i < NS; i++) {
+        var u = U0 + (U1 - U0) * i / (NS - 1);
+        back.push(H * (BACK_BASE - at(hs.back, u) * scale));
+        mid.push(H * (MID_BASE - at(hs.mid, u) * scale));
+      }
+      // Layer order: at full brightness the front ridge must stay below the middle one at every x.
+      // If it would not, the whole middle ridge is raised (the front ridge is never changed).
+      var guard = 0;
+      for (var k = 0; k < NS; k++) {
+        var x = colX(k);
+        guard = Math.max(guard, mid[k] - (ridgeY(Math.max(0, Math.min(W, x)), 1) - H * MID_GAP));
+      }
+      if (guard > 0) mid = mid.map(function (y) { return y - guard; });
+      return { back: back, mid: mid, guard: guard / H };
+    }
+
+    function targetFor(m) { return m ? mountainTarget(m) : defaultTarget(); }
+
+    /* ----- drawing the back / mid layers ----- */
+
+    function drawPart(key, arr) {
+      var curve = smooth(toPts(arr)), d = bodyPath(curve, H, bleed);
+      parts[key].body.setAttribute("d", d);
+      parts[key].grain.setAttribute("d", d);
+      parts[key].ridge.setAttribute("d", curve.d);
+    }
+    function drawBackMid(t) { drawPart("back", t.back); drawPart("mid", t.mid); }
+
+    function lerpArr(a, b, p) { return a.map(function (v, i) { return v + (b[i] - v) * p; }); }
+
+    function advanceTransition(now) {
+      if (tr.t0 === null) tr.t0 = now;
+      var p = Math.min(1, (now - tr.t0) / tr.dur);
+      var e = ease(p);
+      cur = { back: lerpArr(tr.from.back, tr.to.back, e), mid: lerpArr(tr.from.mid, tr.to.mid, e) };
+      drawBackMid(cur);
+      if (p >= 1) { cur = tr.to; tr = null; }
+    }
+
+    /* ----- washi: the grain sits on each layer (it never changes; only its outline follows the layer) ----- */
+
+    function addGrain(svg, key, d) {
+      var defs = el("defs"), id = "washi-" + key;
+      var pat = el("pattern", { id: id, patternUnits: "userSpaceOnUse", width: SL.washi.size, height: SL.washi.size });
+      pat.appendChild(el("image", { href: SL.washi.url, width: SL.washi.size, height: SL.washi.size }));
+      defs.appendChild(pat);
+      var grain = el("path", { "class": "grain", d: d, fill: "url(#" + id + ")" });
+      return { defs: defs, grain: grain };
     }
 
     function build() {
@@ -134,31 +230,51 @@
       W = w; H = h; dm = damp(w); bleed = num("--layer-bleed", 64);
       recAmp = num("--record-amp", 0.22);
       box.querySelectorAll(":scope > svg").forEach(function (n) { n.remove(); });
-      front = null;
+      front = null; parts = {};
 
-      KEYS.forEach(function (key) {
-        var svg = el("svg", { "class": "layer layer--" + key, viewBox: "0 0 " + w + " " + h, "aria-hidden": "true", focusable: "false" });
-        var pts = layerPts(key), curve = smooth(pts);
-        if (key === "back") clipSilhouette(pts);
-        if (key === "front") {
-          // resting ridge height for every pixel column (the live ridge is this plus the lift)
-          rest = [];
-          for (var x = -REST_PAD * w; x <= (1 + REST_PAD) * w + 1; x++) rest.push(yAt(curve, Math.max(pts[0][0], Math.min(pts[pts.length - 1][0], x))));
-          var body = el("path", { "class": "body", d: bodyPath(curve, h, bleed) });
-          var ridge = el("path", { "class": "ridge", d: curve.d });
-          svg.appendChild(body); svg.appendChild(ridge);
-          front = { body: body, ridge: ridge };
-        } else {
-          svg.appendChild(el("path", { "class": "body", d: bodyPath(curve, h, bleed) }));
-        }
+      var frontCurve = smooth(layerPts("front"));
+      rest = [];
+      var fp = layerPts("front");
+      for (var x = -REST_PAD * w; x <= (1 + REST_PAD) * w + 1; x++) rest.push(yAt(frontCurve, Math.max(fp[0][0], Math.min(fp[fp.length - 1][0], x))));
+
+      tr = null;
+      cur = targetFor(mountain);
+      lastGuard = cur.guard || 0;
+
+      function svgOf(cls) { return el("svg", { "class": "layer " + cls, viewBox: "0 0 " + w + " " + h, "aria-hidden": "true", focusable: "false" }); }
+
+      ["back", "mid"].forEach(function (key) {
+        var svg = svgOf("layer--" + key);
+        var body = el("path", { "class": "body", d: "" });
+        var ridge = el("path", { "class": "ridge ridge--soft", d: "" });   // a hairline so the mountain reads
+        svg.appendChild(body); svg.appendChild(ridge);
         box.appendChild(svg);
+        // the grain is a sibling, so the layer's blur does not wash it out
+        var gsvg = svgOf("layer--grain");
+        var g = addGrain(gsvg, key, "");
+        gsvg.appendChild(g.defs); gsvg.appendChild(g.grain);
+        box.appendChild(gsvg);
+        parts[key] = { body: body, ridge: ridge, grain: g.grain };
+        if (key === "back" && creatureEl) box.appendChild(creatureEl);     // creatures: after the back layer, before the middle one
       });
+
+      var fsvg = svgOf("layer--front");
+      var fcurve = frontCurve;
+      var fbody = el("path", { "class": "body", d: bodyPath(fcurve, h, bleed) });
+      var g2 = addGrain(fsvg, "front", bodyPath(fcurve, h, bleed));
+      var fridge = el("path", { "class": "ridge", d: fcurve.d });
+      fsvg.appendChild(g2.defs); fsvg.appendChild(fbody); fsvg.appendChild(g2.grain); fsvg.appendChild(fridge);
+      box.appendChild(fsvg);
+      front = { body: fbody, grain: g2.grain, ridge: fridge };
+
+      drawBackMid(cur);
       lastB = -1;
     }
 
     function setFront(pts) {
-      var curve = smooth(pts);
-      front.body.setAttribute("d", bodyPath(curve, H, bleed));
+      var curve = smooth(pts), d = bodyPath(curve, H, bleed);
+      front.body.setAttribute("d", d);
+      front.grain.setAttribute("d", d);
       front.ridge.setAttribute("d", curve.d);
     }
 
@@ -221,12 +337,50 @@
       // call once per animation frame
       frame: function (now, b) {
         if (!front) return;
+        if (tr) advanceTransition(now);
         if (isReduced()) {
           if (b !== lastB) { drawStill(b); lastB = b; }
         } else {
           drawFlow(now, b); lastB = b;
         }
-      }
+      },
+      // m: a mountain from mountains.json, or null for the default ridges. Back and mid change over ~1200 ms.
+      setMountain: function (m, instant) {
+        mountain = m || null;
+        if (!front) return;
+        var to = targetFor(mountain);
+        lastGuard = to.guard || 0;
+        if (instant || isReduced() || !cur) { tr = null; cur = to; drawBackMid(cur); return; }
+        tr = { from: cur, to: to, t0: null, dur: 1200 };
+      },
+      // Checks for tests: the smallest vertical gap (px) between the middle ridge and the front ridge at
+      // full brightness over all x (positive = the front ridge is below the middle one), and the guard lift.
+      checkOrder: function (m) {
+        var t = targetFor(m), mc = smooth(toPts(t.mid)), min = Infinity;
+        for (var x = 0; x <= W; x += 2) {
+          var xm = Math.max(colX(0), Math.min(colX(NS - 1), x));
+          min = Math.min(min, ridgeY(x, 1) - yAt(mc, xm));
+        }
+        return { gapPx: min, guardShare: t.guard || 0, W: W, H: H };
+      },
+      // Steepest slope (degrees) of the back and middle ridges as drawn at this size.
+      steepness: function (m) {
+        var t = targetFor(m), out = {};
+        ["back", "mid"].forEach(function (key) {
+          var c = smooth(toPts(t[key])), prevY = null, max = 0;
+          for (var x = 0; x <= W; x += 4) {
+            var y = yAt(c, x);
+            if (prevY !== null) max = Math.max(max, Math.abs(Math.atan2(y - prevY, 4)) * 180 / Math.PI);
+            prevY = y;
+          }
+          out[key] = max;
+        });
+        return out;
+      },
+      ridgeOf: function () { return cur; }
     };
   };
+
+  SL.smooth = smooth;
+  SL.yAt = yAt;
 })(window.SL = window.SL || {});

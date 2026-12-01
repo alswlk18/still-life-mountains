@@ -1,11 +1,11 @@
-/* UI pieces: state tones, silhouette picker, status note, "Who are you?" sheet. */
+/* UI pieces: state tones, status note, "Who are you?" sheet. */
 (function (SL) {
   "use strict";
 
   var root = document.documentElement;
   function cssRaw(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
 
-  /* ---------- tones: brightness 0..1 -> Dormant -> Sensing -> Awake (silhouette and note) ---------- */
+  /* ---------- tones: brightness 0..1 -> Dormant -> Sensing -> Awake (the status note) ---------- */
 
   function hex(c) {
     c = c.replace("#", "");
@@ -21,68 +21,16 @@
     return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(pick(b, c0[i], c1[i], c2[i])); }).join(",") + ")";
   }
 
-  // scene: holds the layers and the silhouette. note: the status text. Setting the values only on
-  // these keeps the browser from recalculating styles for the whole page on every frame.
-  SL.initTones = function (scene, note) {
-    var t = {
-      opacity: ["dormant", "sensing", "awake"].map(function (s) { return parseFloat(cssRaw("--silhouette-opacity-" + s)); }),
-      scale: parseFloat(cssRaw("--silhouette-scale-sensing")) || 1,
-      note: ["--text-faint", "--text-muted", "--text"].map(function (n) { return hex(cssRaw(n)); })
-    };
+  // note: the status text. Setting the value only on it keeps the browser from recalculating styles
+  // for the whole page on every frame. (Creatures follow the brightness themselves, see creature-renderers.js.)
+  SL.initTones = function (note) {
+    var tone = ["--text-faint", "--text-muted", "--text"].map(function (n) { return hex(cssRaw(n)); });
     var last = -1;
     return function (b) {
       b = Math.round(b * 1000) / 1000;
       if (b === last) return;
       last = b;
-      var k = Math.max(0, (b - 0.5) * 2);          // 0 up to Sensing, then 0..1 up to Awake
-      var s = scene.style;
-      s.setProperty("--silhouette-opacity", (Math.round(pick(b, t.opacity[0], t.opacity[1], t.opacity[2]) * 1000) / 1000).toString());
-      s.setProperty("--sil-scale", (t.scale + (1 - t.scale) * k).toFixed(4));   // Sensing size -> Awake size
-      s.setProperty("--sil-drop", (1 - k).toFixed(4));                          // Sensing sits lower, Awake higher
-      note.style.setProperty("--note-tone", pickRgb(b, t.note[0], t.note[1], t.note[2]));
-    };
-  };
-
-  /* ---------- silhouettes ----------
-     Files live in assets/silhouettes/ and are listed in silhouettes.json ({"items": ["a.png", "b.webm"]}).
-     Image and video share the same slot. With an empty list the smudge stays. */
-
-  SL.initSilhouette = function (el, cfg) {
-    var fig = el.querySelector(".silhouette__fig");
-    var items = [], last = -1;
-    var ready = fetch(cfg.SILHOUETTE_LIST)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && Array.isArray(j.items)) items = j.items; })
-      .catch(function () {});
-
-    function clear() {
-      el.classList.remove("is-image", "is-video");
-      el.style.removeProperty("--silhouette-src");
-      fig.querySelectorAll("video").forEach(function (v) { v.remove(); });
-    }
-
-    function choose() {
-      if (!items.length) return;
-      var i;
-      do { i = Math.floor(Math.random() * items.length); } while (items.length > 1 && i === last);
-      last = i;
-      // absolute address: a url() inside a CSS variable is resolved against the stylesheet, not the page
-      var src = new URL("assets/silhouettes/" + items[i], document.baseURI).href;
-      clear();
-      if (/\.(mp4|webm)$/i.test(src)) {
-        var v = document.createElement("video");
-        v.src = src; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
-        fig.appendChild(v); el.classList.add("is-video");
-        v.play().catch(function () {});
-      } else {
-        el.style.setProperty("--silhouette-src", 'url("' + src + '")');
-        el.classList.add("is-image");
-      }
-    }
-
-    return {
-      // call on every ACTIVE; never the same one twice in a row. Waits for the list if it has not loaded yet.
-      pick: function () { ready.then(choose); }
+      note.style.setProperty("--note-tone", pickRgb(b, tone[0], tone[1], tone[2]));
     };
   };
 

@@ -14,21 +14,24 @@
 </head>
 <body>
 
-<main class="stage">
+<main class="stage" data-view="select">
   <h1 class="stage__title t-display">Still, Life</h1>
 
-  <!-- The silhouette (a star for now) sits behind the layers and is seen only through them -->
+  <!-- Mountain picker: the first screen. Built by js/select.js from assets/mountains.json -->
+  <nav class="select" id="select" aria-label="Mountains"></nav>
+
+  <!-- Panel layers. The creature layer sits between the back and middle layers (layers.js puts it there). -->
   <div class="scene">
-    <div class="silhouette" aria-hidden="true">
-      <div class="silhouette__fig">
-        <svg class="silhouette__star" viewBox="0 0 842.966 801.708" focusable="false"><path d="M421.483 0L520.981 306.225H842.966L582.475 495.483L681.974 801.708L421.483 612.451L160.992 801.708L260.491 495.483L0 306.225H321.984L421.483 0Z"/></svg>
-      </div>
+    <div class="layers" data-layers role="img" aria-label="Three translucent layers. The back two draw a mountain, the front ridge draws the lamp's brightness, flowing left.">
+      <div class="creature-layer" aria-hidden="true"></div>
     </div>
-    <div class="layers" data-layers role="img" aria-label="Three translucent layers. The front ridge draws the lamp's brightness, flowing left."></div>
   </div>
 
   <div class="stage__foot wrap">
-    <p class="note" id="status" role="status" aria-live="polite"></p>
+    <div class="stage__foot-left">
+      <p class="note" id="status" role="status" aria-live="polite"></p>
+      <button class="textbtn" id="change-mountain" type="button"></button>
+    </div>
     <button class="textbtn" id="open-about" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="about">Who are you?</button>
   </div>
 </main>
@@ -63,8 +66,14 @@
 </div>
 
 <script src="config.js"></script>
+<script src="js/data.js"></script>
 <script src="js/lamp.js"></script>
+<script src="js/ridges.js"></script>
+<script src="js/washi.js"></script>
 <script src="js/layers.js"></script>
+<script src="js/creatures.js"></script>
+<script src="js/creature-renderers.js"></script>
+<script src="js/select.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/backend.js"></script>
 <script src="js/main.js"></script>
