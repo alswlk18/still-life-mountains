@@ -236,13 +236,14 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
   stroke-width: var(--hair);
 }
 .layers .rim { fill: none; stroke: var(--shade-0); stroke-width: 3px; stroke-opacity: 0.75; stroke-linejoin: round; }
-/* Torn-paper tone: nearer sheets are darker, each fades toward the bottom like haze (shade tokens only) */
+/* Torn-paper tone: thin translucent sheets. What lies under a sheet (the sheet behind it, the creature, the grain)
+   shows through, and overlaps get a little darker where sheets stack (shade tokens only) */
 .layer--back .body { fill: url(#tone-back); fill-opacity: 1; }
 .layer--mid .body { fill: url(#tone-mid); fill-opacity: 1; }
-.layer--back .tone-top { stop-color: var(--shade-3); stop-opacity: 0.30; }
-.layer--back .tone-bottom { stop-color: var(--shade-2); stop-opacity: 0.05; }
-.layer--mid .tone-top { stop-color: var(--shade-3); stop-opacity: 0.42; }
-.layer--mid .tone-bottom { stop-color: var(--shade-2); stop-opacity: 0.08; }
+.layer--back .tone-top { stop-color: var(--shade-3); stop-opacity: 0.15; }
+.layer--back .tone-bottom { stop-color: var(--shade-3); stop-opacity: 0.08; }
+.layer--mid .tone-top { stop-color: var(--shade-3); stop-opacity: 0.17; }
+.layer--mid .tone-bottom { stop-color: var(--shade-3); stop-opacity: 0.07; }
 
 /* ==========================================================================
    Mountain picker — the first screen: 2x2, one screen, no scroll. All four outlines share one scale.

@@ -109,12 +109,14 @@
   function tear(seed, x) {
     return (vnoise(seed, x / 110) - 0.5) * 7 + (vnoise(seed + 1, x / 26) - 0.5) * 4 + (vnoise(seed + 2, x / 7) - 0.5) * 2.2;
   }
-  function edge(curve, seed, dy) {
+  // off: shifts the noise along x (the live ridge flows left, so its deckle flows with it)
+  function edge(curve, seed, dy, off) {
+    off = off || 0;
     var d = "", x0 = curve.first[0], x1 = curve.last[0];
-    for (var x = x0; x < x1; x += 4) d += (d ? "L" : "M") + x.toFixed(1) + "," + (yAt(curve, x) + tear(seed, x) + dy).toFixed(1);
-    return d + "L" + x1.toFixed(1) + "," + (yAt(curve, x1) + tear(seed, x1) + dy).toFixed(1);
+    for (var x = x0; x < x1; x += 4) d += (d ? "L" : "M") + x.toFixed(1) + "," + (yAt(curve, x) + tear(seed, x + off) + dy).toFixed(1);
+    return d + "L" + x1.toFixed(1) + "," + (yAt(curve, x1) + tear(seed, x1 + off) + dy).toFixed(1);
   }
-  var SEED = { back: 11, mid: 47 };
+  var SEED = { back: 11, mid: 47, front: 83 };
 
   /* ---------- mountain ridges ---------- */
 
@@ -145,7 +147,7 @@
     var parts = {};                    // back / mid: { body, grain }
     var rest = null;                   // resting height of the front ridge, one value per pixel column
     var buf = [], lastT = 0, started = false;
-    var lastB = -1;
+    var lastB = -1, flowOff = 0;
     var creatureEl = box.querySelector(".creature-layer");
 
     var mountain = null;               // chosen mountain, or null = the default Figma ridges
@@ -292,7 +294,7 @@
       var fcurve = frontCurve;
       var fbody = el("path", { "class": "body", d: bodyPath(fcurve, h, bleed) });
       var g2 = addGrain(fsvg, "front", bodyPath(fcurve, h, bleed));
-      var fridge = el("path", { "class": "ridge", d: fcurve.d });
+      var fridge = el("path", { "class": "rim", d: "" });
       fsvg.appendChild(g2.defs); fsvg.appendChild(fbody); fsvg.appendChild(g2.grain); fsvg.appendChild(fridge);
       box.appendChild(fsvg);
       front = { body: fbody, grain: g2.grain, ridge: fridge };
@@ -302,10 +304,11 @@
     }
 
     function setFront(pts) {
-      var curve = smooth(pts), d = bodyPath(curve, H, bleed);
+      var curve = smooth(pts);
+      var d = edge(curve, SEED.front, 0, flowOff) + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
       front.body.setAttribute("d", d);
       front.grain.setAttribute("d", d);
-      front.ridge.setAttribute("d", curve.d);
+      front.ridge.setAttribute("d", edge(curve, SEED.front + 20, 2.5, flowOff));   // pale fibre rim, as on the back layers
     }
 
     // Reduced motion: no flow. A still ridge that rises with the brightness.
@@ -367,6 +370,7 @@
       // call once per animation frame
       frame: function (now, b) {
         if (!front) return;
+        flowOff = isReduced() ? 0 : now * W / (cfg.RIDGE_WINDOW_SEC * 1000);   // deckle moves with the flowing line
         if (tr) advanceTransition(now);
         if (isReduced()) {
           if (b !== lastB) { drawStill(b); lastB = b; }
