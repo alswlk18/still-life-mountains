@@ -91,6 +91,31 @@
     return curve.d + " L" + curve.last[0].toFixed(2) + "," + (h + bleed) + " L" + curve.first[0].toFixed(2) + "," + (h + bleed) + " Z";
   }
 
+  /* ---------- torn washi edge ----------
+     The back and middle layers are torn paper: their top edge is the smooth curve plus a fixed,
+     x-anchored deckle (three scales of value noise), and a pale fibre rim runs just along it.
+     The noise depends only on x, so the edge keeps its shape while a mountain change slides the curve. */
+
+  function hash(seed, i) {
+    var h = Math.imul(i * 374761393 + seed * 668265263, 1274126177);
+    h ^= h >>> 13; h = Math.imul(h, 1103515245); h ^= h >>> 16;
+    return ((h >>> 0) % 10000) / 10000;
+  }
+  function vnoise(seed, x) {
+    var i = Math.floor(x), f = x - i, t = f * f * (3 - 2 * f);
+    var a = hash(seed, i), b = hash(seed, i + 1);
+    return a + (b - a) * t;
+  }
+  function tear(seed, x) {
+    return (vnoise(seed, x / 110) - 0.5) * 7 + (vnoise(seed + 1, x / 26) - 0.5) * 4 + (vnoise(seed + 2, x / 7) - 0.5) * 2.2;
+  }
+  function edge(curve, seed, dy) {
+    var d = "", x0 = curve.first[0], x1 = curve.last[0];
+    for (var x = x0; x < x1; x += 4) d += (d ? "L" : "M") + x.toFixed(1) + "," + (yAt(curve, x) + tear(seed, x) + dy).toFixed(1);
+    return d + "L" + x1.toFixed(1) + "," + (yAt(curve, x1) + tear(seed, x1) + dy).toFixed(1);
+  }
+  var SEED = { back: 11, mid: 47 };
+
   /* ---------- mountain ridges ---------- */
 
   var NS = 64;                        // samples per ridge (= SL.ridges.N)
@@ -195,10 +220,11 @@
     /* ----- drawing the back / mid layers ----- */
 
     function drawPart(key, arr) {
-      var curve = smooth(toPts(arr)), d = bodyPath(curve, H, bleed);
+      var curve = smooth(toPts(arr)), top = edge(curve, SEED[key], 0);
+      var d = top + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
       parts[key].body.setAttribute("d", d);
       parts[key].grain.setAttribute("d", d);
-      parts[key].ridge.setAttribute("d", curve.d);
+      parts[key].ridge.setAttribute("d", edge(curve, SEED[key] + 20, 2.5));   // the pale fibre rim, a little inside the edge
     }
     function drawBackMid(t) { drawPart("back", t.back); drawPart("mid", t.mid); }
 
@@ -245,8 +271,12 @@
 
       ["back", "mid"].forEach(function (key) {
         var svg = svgOf("layer--" + key);
+        var tdefs = el("defs"), grad = el("linearGradient", { id: "tone-" + key, x1: 0, y1: 0, x2: 0, y2: 1 });
+        grad.appendChild(el("stop", { "class": "tone-top", offset: 0 }));
+        grad.appendChild(el("stop", { "class": "tone-bottom", offset: 1 }));
+        tdefs.appendChild(grad); svg.appendChild(tdefs);
         var body = el("path", { "class": "body", d: "" });
-        var ridge = el("path", { "class": "ridge ridge--soft", d: "" });   // a hairline so the mountain reads
+        var ridge = el("path", { "class": "rim", d: "" });                 // pale torn-fibre rim along the edge
         svg.appendChild(body); svg.appendChild(ridge);
         box.appendChild(svg);
         // the grain is a sibling, so the layer's blur does not wash it out
