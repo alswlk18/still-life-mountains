@@ -214,7 +214,8 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 }
 .layer--back { filter: blur(var(--blur-back)); will-change: transform; }   /* own layer: the blur is cached while the front ridge moves */
 .layer--mid { filter: blur(var(--blur-mid)); will-change: transform; }
-.layer--front { filter: blur(var(--blur-front)); will-change: contents; }
+.layer--front { filter: blur(var(--blur-front)); will-change: contents; transition: opacity var(--dur-sense) var(--ease-wake); }
+[data-view="select"] .layer--front { opacity: 0; }   /* the picker shows only the back and middle layers */
 .layers > .layer--grain { pointer-events: none; }
 .layers .grain { fill-opacity: var(--washi-opacity); }
 
@@ -280,7 +281,7 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 .select__cell:focus-visible { outline: var(--hair) solid var(--shade-7); outline-offset: var(--space-1); }
 .select__outline { display: block; flex: 1 1 0; min-height: 0; width: 100%; overflow: visible; }
 .select__outline path { fill: none; stroke: var(--outline); stroke-width: var(--hair); vector-effect: non-scaling-stroke; }
-.select__name { padding-top: var(--space-3); font-size: var(--type-h3); line-height: var(--type-h3-lh); }
+.select__name { padding-top: var(--space-2); font-size: var(--type-h3); line-height: var(--type-h3-lh); }
 
 /* ==========================================================================
    Note

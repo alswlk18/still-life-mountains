@@ -20,7 +20,9 @@
       svg.setAttribute("aria-hidden", "true");
       svg.setAttribute("focusable", "false");
       var path = document.createElementNS(NS, "path");
-      path.setAttribute("d", SL.smooth(pts).d);
+      // the peaks are the smoothed outline as before; the two ends drop straight down to the baseline (y = 130)
+      var d = SL.smooth(pts).d.replace(/^M/, "M0," + vb[1] + " L");
+      path.setAttribute("d", d + " L" + vb[0] + "," + vb[1]);
       svg.appendChild(path);
 
       var b = document.createElement("button");
