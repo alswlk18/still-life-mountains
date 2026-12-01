@@ -235,7 +235,7 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
   stroke: var(--line);
   stroke-width: var(--hair);
 }
-.layers .rim { fill: none; stroke: var(--shade-0); stroke-width: 3px; stroke-opacity: 0.75; stroke-linejoin: round; }
+.layers .rim { display: none; }   /* the pale rim along the torn edges is off; the paths stay so it can come back */
 /* Torn-paper tone: thin translucent sheets. What lies under a sheet (the sheet behind it, the creature, the grain)
    shows through, and overlaps get a little darker where sheets stack (shade tokens only) */
 .layer--back .body { fill: url(#tone-back); fill-opacity: 1; }
