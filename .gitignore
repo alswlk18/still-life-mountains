@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+design-system/
+arduino/
+supabase/
+reference-motion/
+qr/
+tests/
+*.md
+.protected.sha
