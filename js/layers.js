@@ -109,13 +109,29 @@
   function tear(seed, x) {
     return (vnoise(seed, x / 110) - 0.5) * 7 + (vnoise(seed + 1, x / 26) - 0.5) * 4 + (vnoise(seed + 2, x / 7) - 0.5) * 2.2;
   }
-  // off: shifts the noise along x (the live ridge flows left, so its deckle flows with it)
+  // off: shifts the noise along x (the live ridge flows left, so its deckle flows with it).
+  // Walks the curve's segments left to right once (x only grows), so a redraw costs O(points).
   function edge(curve, seed, dy, off) {
     off = off || 0;
-    var d = "", x0 = curve.first[0], x1 = curve.last[0];
-    for (var x = x0; x < x1; x += 4) d += (d ? "L" : "M") + x.toFixed(1) + "," + (yAt(curve, x) + tear(seed, x + off) + dy).toFixed(1);
-    return d + "L" + x1.toFixed(1) + "," + (yAt(curve, x1) + tear(seed, x1 + off) + dy).toFixed(1);
+    var segs = curve.segs, si = 0, parts = [], x0 = curve.first[0], x1 = curve.last[0];
+    for (var x = x0; ; x += 4) {
+      if (x > x1) x = x1;
+      while (si < segs.length - 1 && x > segs[si][3][0]) si++;
+      var s = segs[si], lo = 0, hi = 1, t = 0.5;
+      for (var k = 0; k < 14; k++) {
+        t = (lo + hi) / 2;
+        var u = 1 - t;
+        var bx = u * u * u * s[0][0] + 3 * u * u * t * s[1][0] + 3 * u * t * t * s[2][0] + t * t * t * s[3][0];
+        if (bx < x) lo = t; else hi = t;
+      }
+      var v = 1 - t;
+      var y = v * v * v * s[0][1] + 3 * v * v * t * s[1][1] + 3 * v * t * t * s[2][1] + t * t * t * s[3][1];
+      parts.push(x.toFixed(1) + "," + (y + tear(seed, x + off) + dy).toFixed(1));
+      if (x >= x1) break;
+    }
+    return "M" + parts.join("L");
   }
+  var RIM = false;                    // the pale rim is hidden in CSS (.rim); skip its geometry. Set true (and show .rim) to bring it back.
   var SEED = { back: 11, mid: 47, front: 83 };
 
   /* ---------- mountain ridges ---------- */
@@ -226,7 +242,7 @@
       var d = top + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
       parts[key].body.setAttribute("d", d);
       parts[key].grain.setAttribute("d", d);
-      parts[key].ridge.setAttribute("d", edge(curve, SEED[key] + 20, 2.5));   // the pale fibre rim, a little inside the edge
+      if (RIM) parts[key].ridge.setAttribute("d", edge(curve, SEED[key] + 20, 2.5));   // the pale fibre rim, a little inside the edge
     }
     function drawBackMid(t) { drawPart("back", t.back); drawPart("mid", t.mid); }
 
@@ -308,7 +324,7 @@
       var d = edge(curve, SEED.front, 0, flowOff) + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
       front.body.setAttribute("d", d);
       front.grain.setAttribute("d", d);
-      front.ridge.setAttribute("d", edge(curve, SEED.front + 20, 2.5, flowOff));   // pale fibre rim, as on the back layers
+      if (RIM) front.ridge.setAttribute("d", edge(curve, SEED.front + 20, 2.5, flowOff));   // pale fibre rim, as on the back layers
     }
 
     // Reduced motion: no flow. A still ridge that rises with the brightness.
