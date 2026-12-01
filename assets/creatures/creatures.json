@@ -1,0 +1,124 @@
+{
+  "slots": [
+    {
+      "id": "jiri-bear",
+      "mountain": "jirisan",
+      "kind": "animal",
+      "nameEn": "Asiatic black bear",
+      "nameKo": "반달가슴곰",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "jiri-otter",
+      "mountain": "jirisan",
+      "kind": "animal",
+      "nameEn": "Eurasian otter",
+      "nameKo": "수달",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "jiri-azalea",
+      "mountain": "jirisan",
+      "kind": "plant",
+      "nameEn": "Royal azalea",
+      "nameKo": "철쭉",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "halla-deer",
+      "mountain": "hallasan",
+      "kind": "animal",
+      "nameEn": "Siberian roe deer",
+      "nameKo": "노루",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "halla-weasel",
+      "mountain": "hallasan",
+      "kind": "animal",
+      "nameEn": "Jeju weasel",
+      "nameKo": "제주족제비",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "halla-diapensia",
+      "mountain": "hallasan",
+      "kind": "plant",
+      "nameEn": "Diapensia",
+      "nameKo": "돌매화나무",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "seorak-goral",
+      "mountain": "seoraksan",
+      "kind": "animal",
+      "nameEn": "Long-tailed goral",
+      "nameKo": "산양",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "seorak-flyingsquirrel",
+      "mountain": "seoraksan",
+      "kind": "animal",
+      "nameEn": "Siberian flying squirrel",
+      "nameKo": "하늘다람쥐",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "seorak-bellflower",
+      "mountain": "seoraksan",
+      "kind": "plant",
+      "nameEn": "Geumgang bellflower",
+      "nameKo": "금강초롱꽃",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "bukhan-owl",
+      "mountain": "bukhansan",
+      "kind": "animal",
+      "nameEn": "Eurasian eagle-owl",
+      "nameKo": "수리부엉이",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "bukhan-leopardcat",
+      "mountain": "bukhansan",
+      "kind": "animal",
+      "nameEn": "Leopard cat",
+      "nameKo": "삵",
+      "render": {
+        "type": "placeholder"
+      }
+    },
+    {
+      "id": "bukhan-pine",
+      "mountain": "bukhansan",
+      "kind": "plant",
+      "nameEn": "Korean red pine",
+      "nameKo": "소나무",
+      "render": {
+        "type": "placeholder"
+      }
+    }
+  ]
+}

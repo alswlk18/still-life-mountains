@@ -25,5 +25,8 @@ SL.config = {
   POLL_MS: 10000, // site: re-read the status now and then in case a realtime message was missed
   EVENT_KEEP_DAYS: 7, // lamp_events older than this are deleted when the host connects
 
-  SILHOUETTE_LIST: "assets/silhouettes/silhouettes.json",
+  MOUNTAINS_LIST: "assets/mountains.json",
+  CREATURES_LIST: "assets/creatures/creatures.json",
+  CREATURE_GAP_MS: 4000, // while ACTIVE goes on: rest this long between two creatures
+  MOUNTAIN_KEY: "still-life.mountain", // localStorage key for the chosen mountain
 };
