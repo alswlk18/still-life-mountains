@@ -6,14 +6,15 @@
 
   var SIZE = 256;                       // tile size in CSS px; drawn at 2x so it stays crisp
   var SCALE = 2;
-  var seed = 20240611;
+  var seed = 1;
   function rnd() {                      // small seeded generator: the same paper every time
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   }
 
-  var url = "";
-  try {
+  // One tile per layer, each from its own seed: every sheet is its own piece of paper.
+  function draw(s0) {
+    seed = s0;
     var c = document.createElement("canvas");
     c.width = c.height = SIZE * SCALE;
     var g = c.getContext("2d");
@@ -38,9 +39,18 @@
         g.stroke();
       }
     }
-    url = c.toDataURL("image/png");
+    return c.toDataURL("image/png");
+  }
+
+  var url = { back: "", mid: "", front: "" };
+  try {
+    url.back = draw(20240611); url.mid = draw(777001); url.front = draw(31415926);
   } catch (e) {
     console.warn("[Still, Life] washi tile could not be drawn:", e);
   }
-  SL.washi = { url: url, size: SIZE };
+  // transform: each sheet's tile also sits at its own angle and offset
+  SL.washi = {
+    url: url, size: SIZE,
+    transform: { back: "rotate(0)", mid: "translate(97 41) rotate(9)", front: "translate(23 143) rotate(-7)" }
+  };
 })(window.SL = window.SL || {});

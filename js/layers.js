@@ -245,8 +245,8 @@
 
     function addGrain(svg, key, d) {
       var defs = el("defs"), id = "washi-" + key;
-      var pat = el("pattern", { id: id, patternUnits: "userSpaceOnUse", width: SL.washi.size, height: SL.washi.size });
-      pat.appendChild(el("image", { href: SL.washi.url, width: SL.washi.size, height: SL.washi.size }));
+      var pat = el("pattern", { id: id, patternUnits: "userSpaceOnUse", width: SL.washi.size, height: SL.washi.size, patternTransform: SL.washi.transform[key] });
+      pat.appendChild(el("image", { href: SL.washi.url[key], width: SL.washi.size, height: SL.washi.size }));
       defs.appendChild(pat);
       var grain = el("path", { "class": "grain", d: d, fill: "url(#" + id + ")" });
       return { defs: defs, grain: grain };
