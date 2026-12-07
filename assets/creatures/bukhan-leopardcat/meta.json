@@ -6,13 +6,13 @@
  "width": 1280,
  "height": 720,
  "facing": "right",
- "groundSpeed": 0.1095,
+ "groundSpeed": 0.0952,
  "footLine": 0.9167,
  "bbox": {
-  "x": 0.0,
-  "y": 0.4625,
-  "w": 0.7789,
-  "h": 0.4625
+  "x": 0.0641,
+  "y": 0.5208,
+  "w": 0.6781,
+  "h": 0.4028
  },
  "soft": "loop-soft.mp4"
 }
