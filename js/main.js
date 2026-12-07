@@ -17,7 +17,7 @@
   var select = document.getElementById("select");
   var changeBtn = document.getElementById("change-mountain");
   // ?creature=halla-deer: every creature that comes is this slot (when it belongs to the mountain shown)
-  var creatures = SL.initCreatures(document.querySelector(".creature-layer"), { cfg: cfg, isReduced: reduced, pinned: params.get("creature") });
+  var creatures = SL.initCreatures(document.querySelector(".creature-layer"), { cfg: cfg, isReduced: reduced, pinned: params.get("creature"), placeholder: params.has("placeholder") });
   var status = SL.initStatus(document.getElementById("status"));
   var sheet = SL.initSheet(document.getElementById("open-about"), document.getElementById("about"));
 

@@ -6,7 +6,7 @@
  "width": 1280,
  "height": 720,
  "facing": "right",
- "groundSpeed": 0.0477,
+ "groundSpeed": 0.0931,
  "footLine": 0.9167,
  "bbox": {
   "x": 0.1938,

@@ -10,8 +10,9 @@
   SL.creatureRenderers = SL.creatureRenderers || {};
   var warned = {};
 
+  var forcePlaceholder = false;                        // ?placeholder: draw every slot with the placeholder (tests, comparison)
   function rendererFor(slot) {
-    var type = slot && slot.render && slot.render.type;
+    var type = forcePlaceholder ? "placeholder" : slot && slot.render && slot.render.type;
     var r = SL.creatureRenderers[type];
     if (!r) {
       if (!warned[type]) { warned[type] = 1; console.warn("[Still, Life] unknown render.type '" + type + "' for slot '" + (slot && slot.id) + "': using placeholder"); }
@@ -23,6 +24,7 @@
   // container: .creature-layer. opts: { cfg, isReduced, pinned: slot id or null }
   SL.initCreatures = function (container, opts) {
     var cfg = opts.cfg, isReduced = opts.isReduced;
+    forcePlaceholder = !!opts.placeholder;
     var mountainId = null, pool = [], last = null;
     var inst = null, lit = false, gapTimer = null, active = false, pinned = opts.pinned || null;
 
