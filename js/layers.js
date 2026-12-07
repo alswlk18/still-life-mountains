@@ -6,7 +6,7 @@
    back layer is its outline and the middle layer is a ridge derived from it (ridges.js); switching
    interpolates the y of 64 samples over ~1200 ms. The front layer's top edge is the live ridge: it
    rests on its Figma curve and the lamp's brightness lifts it. The newest value sits at the right
-   edge and the line flows left. Every layer carries the washi grain (a tiled paper texture). */
+   edge and the line flows left. */
 (function (SL) {
   "use strict";
 
@@ -159,8 +159,8 @@
   // box: the .layers element. It holds the .creature-layer, which this puts between the back and middle layers.
   SL.initLayers = function (box, cfg, isReduced) {
     var W = 0, H = 0, dm = 1, bleed = 64;
-    var front = null;                  // { body, grain, ridge }
-    var parts = {};                    // back / mid: { body, grain }
+    var front = null;                  // { body, ridge }
+    var parts = {};                    // back / mid: { body, ridge }
     var rest = null;                   // resting height of the front ridge, one value per pixel column
     var buf = [], lastT = 0, started = false;
     var lastB = -1, flowOff = 0;
@@ -241,7 +241,6 @@
       var curve = smooth(toPts(arr)), top = edge(curve, SEED[key], 0);
       var d = top + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
       parts[key].body.setAttribute("d", d);
-      parts[key].grain.setAttribute("d", d);
       if (RIM) parts[key].ridge.setAttribute("d", edge(curve, SEED[key] + 20, 2.5));   // the pale fibre rim, a little inside the edge
     }
     function drawBackMid(t) { drawPart("back", t.back); drawPart("mid", t.mid); }
@@ -255,17 +254,6 @@
       cur = { back: lerpArr(tr.from.back, tr.to.back, e), mid: lerpArr(tr.from.mid, tr.to.mid, e) };
       drawBackMid(cur);
       if (p >= 1) { cur = tr.to; tr = null; }
-    }
-
-    /* ----- washi: the grain sits on each layer (it never changes; only its outline follows the layer) ----- */
-
-    function addGrain(svg, key, d) {
-      var defs = el("defs"), id = "washi-" + key;
-      var pat = el("pattern", { id: id, patternUnits: "userSpaceOnUse", width: SL.washi.size, height: SL.washi.size, patternTransform: SL.washi.transform[key] });
-      pat.appendChild(el("image", { href: SL.washi.url[key], width: SL.washi.size, height: SL.washi.size }));
-      defs.appendChild(pat);
-      var grain = el("path", { "class": "grain", d: d, fill: "url(#" + id + ")" });
-      return { defs: defs, grain: grain };
     }
 
     function build() {
@@ -297,23 +285,17 @@
         var ridge = el("path", { "class": "rim", d: "" });                 // pale torn-fibre rim along the edge
         svg.appendChild(body); svg.appendChild(ridge);
         box.appendChild(svg);
-        // the grain is a sibling, so the layer's blur does not wash it out
-        var gsvg = svgOf("layer--grain");
-        var g = addGrain(gsvg, key, "");
-        gsvg.appendChild(g.defs); gsvg.appendChild(g.grain);
-        box.appendChild(gsvg);
-        parts[key] = { body: body, ridge: ridge, grain: g.grain };
+        parts[key] = { body: body, ridge: ridge };
         if (key === "back" && creatureEl) box.appendChild(creatureEl);     // creatures: after the back layer, before the middle one
       });
 
       var fsvg = svgOf("layer--front");
       var fcurve = frontCurve;
       var fbody = el("path", { "class": "body", d: bodyPath(fcurve, h, bleed) });
-      var g2 = addGrain(fsvg, "front", bodyPath(fcurve, h, bleed));
       var fridge = el("path", { "class": "rim", d: "" });
-      fsvg.appendChild(g2.defs); fsvg.appendChild(fbody); fsvg.appendChild(g2.grain); fsvg.appendChild(fridge);
+      fsvg.appendChild(fbody); fsvg.appendChild(fridge);
       box.appendChild(fsvg);
-      front = { body: fbody, grain: g2.grain, ridge: fridge };
+      front = { body: fbody, ridge: fridge };
 
       drawBackMid(cur);
       lastB = -1;
@@ -323,7 +305,6 @@
       var curve = smooth(pts);
       var d = edge(curve, SEED.front, 0, flowOff) + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
       front.body.setAttribute("d", d);
-      front.grain.setAttribute("d", d);
       if (RIM) front.ridge.setAttribute("d", edge(curve, SEED.front + 20, 2.5, flowOff));   // pale fibre rim, as on the back layers
     }
 

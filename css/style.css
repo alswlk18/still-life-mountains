@@ -39,7 +39,6 @@
   --ridge-damp-exp: 0.6;          /* narrow screens flatten ridges so they stay gentle */
   --ridge-damp-min: 0.4;
   --record-amp: 0.22;             /* how far the front ridge rises at full brightness (share of the height) */
-  --washi-opacity: 0.05;          /* paper grain on all three layers (always on) */
   --creature-base: 52%;           /* where a creature's feet are, as a share of the layer height (the middle ridge covers them) */
   --note-tone: var(--text-muted);
 
@@ -216,8 +215,6 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 .layer--mid { filter: blur(var(--blur-mid)); will-change: transform; }
 .layer--front { filter: blur(var(--blur-front)); will-change: contents; transition: opacity var(--dur-sense) var(--ease-wake); }
 [data-view="select"] .layer--front { opacity: 0; }   /* the picker shows only the back and middle layers */
-.layers > .layer--grain { pointer-events: none; }
-.layers .grain { fill-opacity: var(--washi-opacity); }
 
 /* Creatures: between the back and middle layers; the middle layer's top edge covers their feet */
 .creature-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -236,7 +233,7 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
   stroke-width: var(--hair);
 }
 .layers .rim { display: none; }   /* the pale rim along the torn edges is off; the paths stay so it can come back */
-/* Torn-paper tone: thin translucent sheets. What lies under a sheet (the sheet behind it, the creature, the grain)
+/* Torn-paper tone: thin translucent sheets. What lies under a sheet (the sheet behind it, the creature)
    shows through, and overlaps get a little darker where sheets stack (shade tokens only) */
 .layer--back .body { fill: url(#tone-back); fill-opacity: 1; }
 .layer--mid .body { fill: url(#tone-mid); fill-opacity: 1; }
