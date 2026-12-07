@@ -7,7 +7,9 @@
       "nameEn": "Asiatic black bear",
       "nameKo": "반달가슴곰",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/jiri-bear/loop.mp4",
+        "meta": "assets/creatures/jiri-bear/meta.json"
       }
     },
     {
@@ -17,7 +19,9 @@
       "nameEn": "Eurasian otter",
       "nameKo": "수달",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/jiri-otter/loop.mp4",
+        "meta": "assets/creatures/jiri-otter/meta.json"
       }
     },
     {
@@ -27,7 +31,9 @@
       "nameEn": "Royal azalea",
       "nameKo": "철쭉",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/jiri-azalea/loop.mp4",
+        "meta": "assets/creatures/jiri-azalea/meta.json"
       }
     },
     {
@@ -37,7 +43,9 @@
       "nameEn": "Siberian roe deer",
       "nameKo": "노루",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/halla-deer/loop.mp4",
+        "meta": "assets/creatures/halla-deer/meta.json"
       }
     },
     {
@@ -47,7 +55,9 @@
       "nameEn": "Jeju weasel",
       "nameKo": "제주족제비",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/halla-weasel/loop.mp4",
+        "meta": "assets/creatures/halla-weasel/meta.json"
       }
     },
     {
@@ -57,7 +67,9 @@
       "nameEn": "Diapensia",
       "nameKo": "돌매화나무",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/halla-diapensia/loop.mp4",
+        "meta": "assets/creatures/halla-diapensia/meta.json"
       }
     },
     {
@@ -67,7 +79,9 @@
       "nameEn": "Long-tailed goral",
       "nameKo": "산양",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/seorak-goral/loop.mp4",
+        "meta": "assets/creatures/seorak-goral/meta.json"
       }
     },
     {
@@ -77,7 +91,9 @@
       "nameEn": "Siberian flying squirrel",
       "nameKo": "하늘다람쥐",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/seorak-flyingsquirrel/loop.mp4",
+        "meta": "assets/creatures/seorak-flyingsquirrel/meta.json"
       }
     },
     {
@@ -87,7 +103,9 @@
       "nameEn": "Geumgang bellflower",
       "nameKo": "금강초롱꽃",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/seorak-bellflower/loop.mp4",
+        "meta": "assets/creatures/seorak-bellflower/meta.json"
       }
     },
     {
@@ -97,7 +115,9 @@
       "nameEn": "Eurasian eagle-owl",
       "nameKo": "수리부엉이",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/bukhan-owl/loop.mp4",
+        "meta": "assets/creatures/bukhan-owl/meta.json"
       }
     },
     {
@@ -107,7 +127,9 @@
       "nameEn": "Leopard cat",
       "nameKo": "삵",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/bukhan-leopardcat/loop.mp4",
+        "meta": "assets/creatures/bukhan-leopardcat/meta.json"
       }
     },
     {
@@ -117,7 +139,9 @@
       "nameEn": "Korean red pine",
       "nameKo": "소나무",
       "render": {
-        "type": "placeholder"
+        "type": "video",
+        "src": "assets/creatures/bukhan-pine/loop.mp4",
+        "meta": "assets/creatures/bukhan-pine/meta.json"
       }
     }
   ]

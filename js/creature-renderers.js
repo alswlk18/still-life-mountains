@@ -138,4 +138,193 @@
       return instance;
     }
   };
+
+  /* ==========================================================================
+     video: a creature rendered in Unity as a seamless loop (assets/creatures/<id>/loop.mp4, white background, black
+     silhouette, no sound). mix-blend-mode: multiply turns the white away, so only the silhouette stays.
+     slot.render = { type: "video", src: ".../loop.mp4", meta: ".../meta.json",
+                     size?: share of the layer width the creature's silhouette fills (animals; default 0.30)
+                            or share of the layer height (plants; default 0.42),
+                     soft?: false -> use the sharp loop.mp4 instead of loop-soft.mp4 (the blur is baked into the file) }
+     meta.json: { motion: walk|bound|glide|fly|sway, fps, frames, loopSeconds, width, height, facing: "right",
+                  groundSpeed (share of the video width per second at scale 1), footLine (feet height / video height),
+                  bbox: {x,y,w,h} (shares of the video) }
+     - walk / bound: crosses the layer, alternating direction (mirrored when going left). The speed is groundSpeed
+       times the drawn size, so the feet do not slide. It grows 0.92 -> 1.04 while crossing (about the feet, so the
+       feet stay on the --creature-base line); the position follows the integral of that scale to keep the feet still.
+     - glide: from high on one side to low on the other. fly: a gentle wave across, roughly level.
+     - sway: in one place, same timing rules as the placeholder plant (fade in/out, 8.5-10 s).
+     If the video or meta is missing, or autoplay is refused, the placeholder is used instead (console warning).
+     Only transform and opacity change after create(); the blur is baked into the file (never a per-frame filter). */
+  var metaCache = {};
+  function loadMeta(url) {
+    if (!metaCache[url]) {
+      metaCache[url] = fetch(url, { cache: "force-cache" }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status + " for " + url);
+        return r.json();
+      });
+      metaCache[url].catch(function () { delete metaCache[url]; });
+    }
+    return metaCache[url];
+  }
+
+  var SCALE0 = 0.92, SCALE1 = 1.04;
+  // Pure layout (also used by the tests): sizes, path and duration for a slot in a layer of cw x ch.
+  function layout(slot, meta, cw, ch, dirRight, rnd) {
+    var render = slot.render || {}, b = meta.bbox, plant = meta.motion === "sway";
+    var aspect = meta.height / meta.width;
+    var Wd, Hd;
+    if (plant) {
+      Hd = (render.size || 0.42) * ch / b.h; Wd = Hd / aspect;
+      if (Wd > cw * 0.9) { Wd = cw * 0.9; Hd = Wd * aspect; }
+    } else {
+      Wd = (render.size || 0.30) * cw / b.w; Hd = Wd * aspect;
+      if (b.h * Hd > ch * 0.5) { Hd = ch * 0.5 / b.h; Wd = Hd / aspect; }
+    }
+    var out = { Wd: Wd, Hd: Hd, plant: plant, mirror: dirRight ? 1 : -1, groundDrop: (1 - meta.footLine) * Hd };
+    var bx0 = dirRight ? b.x : 1 - b.x - b.w;                       // silhouette's left edge in the (possibly mirrored) video
+    out.bx0 = bx0;
+    if (plant) {
+      var dur = 8500 + (rnd ? rnd(3) : 0.5) * 1500;
+      out.dur = dur; out.left = (0.2 + (rnd ? rnd(7) : 0.5) * 0.6) * (cw - Wd);
+      return out;
+    }
+    var D = cw + b.w * Wd;                                          // from fully out on one side to fully out on the other
+    var v = meta.groundSpeed * Wd;                                  // px/s at scale 1
+    var grows = meta.motion === "walk" || meta.motion === "bound";
+    var avg = grows ? (SCALE0 + SCALE1) / 2 : 1;
+    out.D = D; out.dur = D / (v * avg) * 1000; out.grows = grows;
+    out.startLeft = dirRight ? -(bx0 + b.w) * Wd : cw - bx0 * Wd;
+    out.sign = dirRight ? 1 : -1;
+    // progress along the path after a share f of the time (feet stay still: dx = v * scale * dt)
+    out.progress = function (f) {
+      if (!grows) return f;
+      return (SCALE0 * f + (SCALE1 - SCALE0) * f * f / 2) / avg;
+    };
+    out.scaleAt = function (f) { return grows ? SCALE0 + (SCALE1 - SCALE0) * f : 1; };
+    return out;
+  }
+
+  SL.creatureRenderers.video = {
+    layout: layout,
+    create: function (slot, ctx) {
+      var render = slot.render || {};
+      var box = ctx.container;
+      var proxy = { onDone: null, _el: null };
+      var impl = null, started = false, dead = false, fellBack = false, bright = 0, lit = false;
+      var video = null, el = null, anims = [], endTimer = null, guardTimer = null, t0 = 0, L = null;
+      var tone = ["dormant", "sensing", "awake"].map(function (s) { return cssNum("--silhouette-opacity-" + s, s === "awake" ? 1 : s === "sensing" ? 0.3 : 0); });
+      var rnd = function (salt) { return hash01(slot.id, salt); };
+      el = document.createElement("div");                    // exists from the start; sized and filled when the meta has arrived
+      el.className = "creature creature--video creature--" + slot.kind;
+      el.setAttribute("data-slot", slot.id);
+      el.style.opacity = "0";
+      proxy._el = el;
+
+      function fallback(why) {
+        if (fellBack || dead) return;
+        fellBack = true;
+        console.warn("[Still, Life] video creature '" + slot.id + "' unavailable (" + why + "): using placeholder");
+        cleanupVideo();
+        impl = SL.creatureRenderers.placeholder.create(slot, ctx);
+        impl.onDone = function () { if (proxy.onDone) proxy.onDone(); };
+        proxy._el = impl._el;
+        if (started) { impl.start(); impl.setBrightness(bright); }
+      }
+      function cleanupVideo() {
+        clearTimeout(endTimer); clearTimeout(guardTimer); endTimer = guardTimer = null;
+        anims.forEach(function (x) { try { x.cancel(); } catch (e) {} }); anims = [];
+        if (video) { try { video.pause(); video.removeAttribute("src"); video.load(); } catch (e) {} }
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        el = video = null;
+      }
+
+      function build(meta) {
+        if (dead || fellBack) return;
+        var cw = box.clientWidth || window.innerWidth, ch = box.clientHeight || window.innerHeight;
+        var dirRight = true;
+        if (meta.motion !== "sway") { dirRight = !flip; flip = !flip; }           // alternate with every animal
+        L = layout(slot, meta, cw, ch, dirRight, rnd);
+        var base = render.src.replace(/[^/]*$/, "");
+        var file = render.soft === false ? render.src : base + (meta.soft || "loop-soft.mp4");
+        el.style.width = L.Wd + "px"; el.style.height = L.Hd + "px";
+        el.style.left = "0px"; el.style.bottom = "calc(100% - var(--creature-base) - " + L.groundDrop.toFixed(1) + "px)";
+        el.style.transformOrigin = "50% " + (meta.footLine * 100).toFixed(2) + "%";
+        video = document.createElement("video");
+        video.className = "creature__video";
+        video.muted = true; video.defaultMuted = true; video.setAttribute("muted", "");
+        video.loop = true; video.playsInline = true; video.setAttribute("playsinline", "");
+        video.preload = "auto"; video.setAttribute("aria-hidden", "true"); video.tabIndex = -1;
+        video.disablePictureInPicture = true;
+        video.poster = base + "poster.png";
+        video.addEventListener("error", function () { fallback("video error"); });
+        el.appendChild(video);
+
+        var fly = meta.motion === "fly", glide = meta.motion === "glide";
+        var reduced = ctx.reducedMotion;
+        var b = meta.bbox;
+        if (L.plant) {
+          el.style.left = L.left + "px";
+        } else if (fly || glide) {
+          el.style.bottom = "auto";
+          var yc0 = glide ? 0.16 : 0.30, yc1 = glide ? 0.50 : 0.30;
+          var top = function (f) { return (yc0 + (yc1 - yc0) * f) * ch - (b.y + b.h / 2) * L.Hd + (fly ? Math.sin(f * Math.PI * 3) * 0.045 * ch : 0); };
+          el.style.top = "0px";
+          if (reduced || !el.animate) { el.style.left = ((cw - L.Wd) / 2) + "px"; el.style.top = top(0.5) + "px"; }
+          else {
+            var kf = [], N = 30;
+            for (var i = 0; i <= N; i++) { var f = i / N; kf.push({ transform: "translate3d(" + (L.startLeft + L.sign * L.D * f).toFixed(1) + "px," + top(f).toFixed(1) + "px,0) scale(" + L.mirror + ",1)" }); }
+            anims.push(el.animate(kf, { duration: L.dur, easing: "linear", fill: "forwards" }));
+          }
+        } else {                                                           // walk / bound
+          if (reduced || !el.animate) el.style.left = ((cw - L.Wd) / 2) + "px";
+          else {
+            var kw = [], M = 24;
+            for (var j = 0; j <= M; j++) { var g = j / M; var sc = L.scaleAt(g);
+              kw.push({ transform: "translate3d(" + (L.startLeft + L.sign * L.D * L.progress(g)).toFixed(1) + "px,0,0) scale(" + (L.mirror * sc).toFixed(4) + "," + sc.toFixed(4) + ")" }); }
+            anims.push(el.animate(kw, { duration: L.dur, easing: "linear", fill: "forwards" }));
+          }
+        }
+        if (L.plant && L.mirror < 0) el.style.transform = "scaleX(-1)";
+        // play: refused autoplay or a stalled start falls back to the placeholder
+        video.src = file;
+        if (!reduced) {
+          var pp = video.play();
+          if (pp && pp.catch) pp.catch(function (e) { fallback("play() refused: " + (e && e.name)); });
+          guardTimer = setTimeout(function () { if (video && video.readyState < 2) fallback("video did not start"); }, 6000);
+        }
+        t0 = performance.now();
+        endTimer = setTimeout(function () { if (dead || fellBack) return; if (proxy.onDone) proxy.onDone(); }, reduced && !L.plant ? 10000 : L.dur);
+        proxy.layout = L;
+      }
+
+      proxy.start = function () {
+        started = true;
+        if (!impl && el && !el.parentNode) box.appendChild(el);
+        if (impl) { impl.start(); impl.setBrightness(bright); return; }
+        if (!render.src || !render.meta) { fallback("render.src / render.meta missing"); return; }
+        loadMeta(render.meta).then(build).catch(function (e) { fallback(e && e.message || e); });
+      };
+      proxy.setBrightness = function (b) {
+        bright = b;
+        if (impl) { impl.setBrightness(b); return; }
+        if (!el || !L) return;
+        var a = strength(b, tone);
+        if (L.plant) { var t = performance.now() - t0; a *= Math.min(1, t / 1200, Math.max(0, (L.dur - t) / 1200)); }
+        el.style.opacity = a.toFixed(3);
+      };
+      proxy.stop = function () {
+        if (impl) { impl.stop(); return; }
+        clearTimeout(endTimer); clearTimeout(guardTimer); endTimer = guardTimer = null;
+        anims.forEach(function (x) { try { x.cancel(); } catch (e) {} }); anims = [];
+        if (video) { try { video.pause(); } catch (e) {} }
+      };
+      proxy.destroy = function () {
+        dead = true;
+        if (impl) { impl.destroy(); return; }
+        cleanupVideo();
+      };
+      return proxy;
+    }
+  };
 })(window.SL = window.SL || {});
