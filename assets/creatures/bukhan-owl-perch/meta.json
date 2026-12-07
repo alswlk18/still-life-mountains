@@ -1,0 +1,18 @@
+{
+ "motion": "sway",
+ "fps": 30,
+ "frames": 240,
+ "loopSeconds": 8.0,
+ "width": 1280,
+ "height": 720,
+ "facing": "right",
+ "groundSpeed": 0,
+ "footLine": 0.8889,
+ "bbox": {
+  "x": 0.0,
+  "y": 0.0694,
+  "w": 1.0,
+  "h": 0.9306
+ },
+ "soft": "loop-soft.mp4"
+}
