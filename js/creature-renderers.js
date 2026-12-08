@@ -143,7 +143,7 @@
      video: a creature rendered in Unity as a seamless loop (assets/creatures/<id>/loop.mp4, white background, black
      silhouette, no sound). mix-blend-mode: multiply turns the white away, so only the silhouette stays.
      slot.render = { type: "video", src: ".../loop.mp4", meta: ".../meta.json",
-                     size?: share of the layer width the creature's silhouette fills (animals; default 0.30)
+                     size?: share of the layer width the creature's silhouette fills (animals; default 0.36)
                             or share of the layer height (plants; default 0.42),
                      soft?: false -> use the sharp loop.mp4 instead of loop-soft.mp4 (the blur is baked into the file) }
      meta.json: { motion: walk|bound|glide|fly|sway, fps, frames, loopSeconds, width, height, facing: "right",
@@ -168,6 +168,18 @@
     return metaCache[url];
   }
 
+  // Blur modes. "single": only the pre-blurred loop-soft.mp4. "dual": loop-soft.mp4 underneath and the sharp loop.mp4 on top,
+  // the sharp one fading in with the brightness (the brighter, the sharper). The soft video is the clock; the sharp one is
+  // paused while invisible and re-synced to it. "auto": dual on wide screens, single when the screen is <= PHONE_W wide. Choose with ?blur=single|dual|auto or render.blur.
+  var BLUR_DEFAULT = "single", PHONE_W = 600;   // default = single: measured, dual halves the frame rate (see REPORT-UNITY.md)
+  function blurMode(render) {
+    var q = null; try { q = new URLSearchParams(location.search).get("blur"); } catch (e) {}
+    var m = q || render.blur || BLUR_DEFAULT;
+    if (m === "auto") m = (window.innerWidth <= PHONE_W) ? "single" : "dual";
+    return m === "dual" && render.soft !== false ? "dual" : "single";
+  }
+  function smooth(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
   var SCALE0 = 0.92, SCALE1 = 1.04;
   // Pure layout (also used by the tests): sizes, path and duration for a slot in a layer of cw x ch.
   function layout(slot, meta, cw, ch, dirRight, rnd) {
@@ -178,7 +190,7 @@
       Hd = (render.size || 0.42) * ch / b.h; Wd = Hd / aspect;
       if (Wd > cw * 0.9) { Wd = cw * 0.9; Hd = Wd * aspect; }
     } else {
-      Wd = (render.size || 0.30) * cw / b.w; Hd = Wd * aspect;
+      Wd = (render.size || 0.36) * cw / b.w; Hd = Wd * aspect;
       if (b.h * Hd > ch * 0.5) { Hd = ch * 0.5 / b.h; Wd = Hd / aspect; }
     }
     var out = { Wd: Wd, Hd: Hd, plant: plant, mirror: dirRight ? 1 : -1, groundDrop: (1 - meta.footLine) * Hd };
@@ -212,7 +224,7 @@
       var box = ctx.container;
       var proxy = { onDone: null, _el: null };
       var impl = null, started = false, dead = false, fellBack = false, bright = 0, lit = false;
-      var video = null, el = null, anims = [], endTimer = null, guardTimer = null, t0 = 0, L = null;
+      var video = null, sharp = null, syncTimer = null, mode = "single", el = null, anims = [], endTimer = null, guardTimer = null, t0 = 0, L = null;
       var tone = ["dormant", "sensing", "awake"].map(function (s) { return cssNum("--silhouette-opacity-" + s, s === "awake" ? 1 : s === "sensing" ? 0.3 : 0); });
       var rnd = function (salt) { return hash01(slot.id, salt); };
       el = document.createElement("div");                    // exists from the start; sized and filled when the meta has arrived
@@ -232,11 +244,11 @@
         if (started) { impl.start(); impl.setBrightness(bright); }
       }
       function cleanupVideo() {
-        clearTimeout(endTimer); clearTimeout(guardTimer); endTimer = guardTimer = null;
+        clearTimeout(endTimer); clearTimeout(guardTimer); clearInterval(syncTimer); endTimer = guardTimer = syncTimer = null;
         anims.forEach(function (x) { try { x.cancel(); } catch (e) {} }); anims = [];
-        if (video) { try { video.pause(); video.removeAttribute("src"); video.load(); } catch (e) {} }
+        [video, sharp].forEach(function (v) { if (v) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} } });
         if (el && el.parentNode) el.parentNode.removeChild(el);
-        el = video = null;
+        el = video = sharp = null;
       }
 
       function build(meta) {
@@ -259,6 +271,19 @@
         video.poster = base + "poster.png";
         video.addEventListener("error", function () { fallback("video error"); });
         el.appendChild(video);
+        mode = blurMode(render);
+        if (mode === "dual") {
+          sharp = document.createElement("video");
+          sharp.className = "creature__video creature__video--sharp";
+          sharp.muted = true; sharp.defaultMuted = true; sharp.setAttribute("muted", "");
+          sharp.loop = true; sharp.playsInline = true; sharp.setAttribute("playsinline", "");
+          sharp.preload = "auto"; sharp.setAttribute("aria-hidden", "true"); sharp.tabIndex = -1;
+          sharp.disablePictureInPicture = true;
+          sharp.style.opacity = "0";
+          sharp.addEventListener("error", function () { if (sharp && sharp.parentNode) sharp.parentNode.removeChild(sharp); sharp = null; });
+          el.appendChild(sharp);
+        }
+        proxy.blurMode = mode;
 
         var fly = meta.motion === "fly", glide = meta.motion === "glide";
         var reduced = ctx.reducedMotion;
@@ -288,14 +313,30 @@
         if (L.plant && L.mirror < 0) el.style.transform = "scaleX(-1)";
         // play: refused autoplay or a stalled start falls back to the placeholder
         video.src = file;
+        if (sharp) sharp.src = render.src;
         if (!reduced) {
           var pp = video.play();
           if (pp && pp.catch) pp.catch(function (e) { fallback("play() refused: " + (e && e.name)); });
           guardTimer = setTimeout(function () { if (video && video.readyState < 2) fallback("video did not start"); }, 6000);
         }
+        if (sharp && !reduced) syncTimer = setInterval(syncSharp, 400);
         t0 = performance.now();
         endTimer = setTimeout(function () { if (dead || fellBack) return; if (proxy.onDone) proxy.onDone(); }, reduced && !L.plant ? 10000 : L.dur);
         proxy.layout = L;
+      }
+
+      // the soft video is the clock; the sharp one follows it (only while it is visible)
+      function syncSharp() {
+        if (!sharp || !video || sharp.paused || !(video.duration > 0) || sharp.readyState < 2) return;
+        var d = Math.abs(sharp.currentTime - video.currentTime); d = Math.min(d, video.duration - d);
+        if (d > 0.05) { try { sharp.currentTime = video.currentTime; } catch (e) {} }
+      }
+      function setSharp(a) {
+        if (!sharp || ctx.reducedMotion) return;
+        sharp.style.opacity = a.toFixed(3);
+        if (a > 0.01 && sharp.paused && video && video.readyState >= 2) {
+          try { sharp.currentTime = video.currentTime; var p = sharp.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        } else if (a <= 0.01 && !sharp.paused) { try { sharp.pause(); } catch (e) {} }
       }
 
       proxy.start = function () {
@@ -312,12 +353,14 @@
         var a = strength(b, tone);
         if (L.plant) { var t = performance.now() - t0; a *= Math.min(1, t / 1200, Math.max(0, (L.dur - t) / 1200)); }
         el.style.opacity = a.toFixed(3);
+        setSharp(smooth(0.5, 0.95, b));
       };
       proxy.stop = function () {
         if (impl) { impl.stop(); return; }
         clearTimeout(endTimer); clearTimeout(guardTimer); endTimer = guardTimer = null;
         anims.forEach(function (x) { try { x.cancel(); } catch (e) {} }); anims = [];
-        if (video) { try { video.pause(); } catch (e) {} }
+        clearInterval(syncTimer); syncTimer = null;
+        [video, sharp].forEach(function (v) { if (v) { try { v.pause(); } catch (e) {} } });
       };
       proxy.destroy = function () {
         dead = true;

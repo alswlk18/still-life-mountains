@@ -1,18 +1,18 @@
 {
  "motion": "walk",
  "fps": 30,
- "frames": 108,
- "loopSeconds": 3.6,
+ "frames": 90,
+ "loopSeconds": 3.0,
  "width": 1280,
  "height": 720,
  "facing": "right",
- "groundSpeed": 0.0931,
+ "groundSpeed": 0.2359,
  "footLine": 0.9167,
  "bbox": {
   "x": 0.1938,
-  "y": 0.1458,
-  "w": 0.6398,
-  "h": 0.775
+  "y": 0.2083,
+  "w": 0.6391,
+  "h": 0.7097
  },
  "soft": "loop-soft.mp4"
 }
