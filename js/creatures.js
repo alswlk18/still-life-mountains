@@ -26,6 +26,15 @@
     var cfg = opts.cfg, isReduced = opts.isReduced;
     forcePlaceholder = !!opts.placeholder;
     var mountainId = null, pool = [], last = null;
+    // Next position in the mountain's order, remembered per mountain (localStorage, else in memory).
+    var KEY = "stilllife.creatureOrder", mem = {};
+    function loadPos() {
+      try { var o = JSON.parse(localStorage.getItem(KEY) || "{}"); if (o && typeof o === "object") { for (var k in o) mem[k] = o[k]; } } catch (e) {}
+    }
+    function savePos() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+    if (opts.resetOrder) { mem = {}; try { localStorage.removeItem(KEY); } catch (e) {} }
+    else loadPos();
+    function nextPos() { var n = mem[mountainId]; return (typeof n === "number" && n >= 0 && n === Math.floor(n)) ? n : 0; }
     var inst = null, lit = false, gapTimer = null, active = false, pinned = opts.pinned || null;
 
     function clearTimer() { if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; } }
@@ -42,8 +51,8 @@
       if (pinned) {                                      // ?creature=: always this one (when it belongs to this mountain)
         for (var k = 0; k < pool.length; k++) if (pool[k].id === pinned) return pool[k];
       }
-      var s;
-      do { s = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && s.id === last);
+      var i = nextPos() % pool.length, s = pool[i];     // in order, never random
+      mem[mountainId] = (i + 1) % pool.length; savePos();   // counts as seen the moment it appears
       return s;
     }
 
@@ -86,11 +95,12 @@
       setMountain: function (id) {
         mountainId = id;
         removeCurrent(); clearTimer(); last = null;
-        pool = id ? SL.data.slotsOf(id) : [];
+        pool = id ? SL.data.orderedSlotsOf(id) : [];
       },
       // for tests
       current: function () { return inst; },
       lastId: function () { return last; },
+      nextIndex: function () { return nextPos(); },
       pool: function () { return pool; }
     };
   };

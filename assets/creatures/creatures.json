@@ -1,4 +1,26 @@
 {
+  "order": {
+    "jirisan": [
+      "jiri-bear",
+      "jiri-azalea",
+      "jiri-otter"
+    ],
+    "hallasan": [
+      "halla-deer",
+      "halla-diapensia",
+      "halla-weasel"
+    ],
+    "seoraksan": [
+      "seorak-goral",
+      "seorak-bellflower",
+      "seorak-flyingsquirrel"
+    ],
+    "bukhansan": [
+      "bukhan-owl",
+      "bukhan-pine",
+      "bukhan-leopardcat"
+    ]
+  },
   "slots": [
     {
       "id": "jiri-bear",
