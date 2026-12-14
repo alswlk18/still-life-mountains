@@ -6,11 +6,11 @@ SL.config = {
   RIDGE_SOFTEN_SEC: 0.6, // how round the ridge hills are (time constant of the soft filter; larger = rounder, later)
 
   // Same numbers as arduino/pir_soft_light.ino
-  LEVEL_IDLE: 50,
-  LEVEL_ACTIVE: 200,
-  FADE_FULL_MS: 3000, // time to travel the whole 50 <-> 200 span
+  LEVEL_IDLE: 30,
+  LEVEL_ACTIVE: 250,
+  FADE_FULL_MS: 1500, // time to travel the whole 30 <-> 250 span
   OFF_FADE_MS: 1000, // OFF fades to 0 over this long
-  RETURN_DELAY_MS: 3000, // test mode: key released -> RETURNING after this long
+  RETURN_DELAY_MS: 2000, // test mode: key released -> RETURNING after this long
 
   // Server (step 2). Leave both empty until the Supabase project exists: the site then runs on the
   // in-browser mock (tabs of the same browser talk to each other). Only the public anon key goes here.
