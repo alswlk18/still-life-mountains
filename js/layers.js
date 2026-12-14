@@ -277,6 +277,7 @@
 
       function svgOf(cls) { return el("svg", { "class": "layer " + cls, viewBox: "0 0 " + w + " " + h, "aria-hidden": "true", focusable: "false" }); }
 
+      if (creatureEl) box.appendChild(creatureEl);                        // creatures sit behind all three sheets (as in the Figma frames)
       ["back", "mid"].forEach(function (key) {
         var svg = svgOf("layer--" + key);
         var tdefs = el("defs"), grad = el("linearGradient", { id: "tone-" + key, x1: 0, y1: 0, x2: 0, y2: 1 });
@@ -288,7 +289,6 @@
         svg.appendChild(body); svg.appendChild(ridge);
         box.appendChild(svg);
         parts[key] = { body: body, ridge: ridge };
-        if (key === "back" && creatureEl) box.appendChild(creatureEl);     // creatures: after the back layer, before the middle one
       });
 
       var fsvg = svgOf("layer--front");

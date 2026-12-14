@@ -78,7 +78,7 @@
         return svg;
       });
 
-      var tone = ["dormant", "sensing", "awake"].map(function (s) { return cssNum("--silhouette-opacity-" + s, s === "awake" ? 1 : s === "sensing" ? 0.3 : 0); });
+      var tone = ["dormant", "sensing", "awake"].map(function (s) { return cssNum("--silhouette-opacity-" + s, s === "awake" ? 0.4 : s === "sensing" ? 0.12 : 0); });
       var anims = [], endTimer = null, t0 = 0, ended = false, alive = false;
       var instance = {
         onDone: null,
@@ -225,7 +225,7 @@
       var proxy = { onDone: null, _el: null };
       var impl = null, started = false, dead = false, fellBack = false, bright = 0, lit = false;
       var video = null, sharp = null, syncTimer = null, mode = "single", el = null, anims = [], endTimer = null, guardTimer = null, t0 = 0, L = null;
-      var tone = ["dormant", "sensing", "awake"].map(function (s) { return cssNum("--silhouette-opacity-" + s, s === "awake" ? 1 : s === "sensing" ? 0.3 : 0); });
+      var tone = ["dormant", "sensing", "awake"].map(function (s) { return cssNum("--silhouette-opacity-" + s, s === "awake" ? 0.4 : s === "sensing" ? 0.12 : 0); });
       var rnd = function (salt) { return hash01(slot.id, salt); };
       el = document.createElement("div");                    // exists from the start; sized and filled when the meta has arrived
       el.className = "creature creature--video creature--" + slot.kind;
@@ -262,6 +262,12 @@
         el.style.width = L.Wd + "px"; el.style.height = L.Hd + "px";
         el.style.left = "0px"; el.style.bottom = "calc(100% - var(--creature-base) - " + L.groundDrop.toFixed(1) + "px)";
         el.style.transformOrigin = "50% " + (meta.footLine * 100).toFixed(2) + "%";
+        // Layer blur like the Figma frames (20px animals / 15px plants at 1920 wide). One fixed value, never animated.
+        // loop-soft.mp4 already carries a sigma of 5 px at 1280 px video width; add only what is missing.
+        var want = (L.plant ? 15 : 20) / 1920 * cw * (render.blurScale || 1);
+        var baked = (render.soft === false ? 0 : 5) * L.Wd / meta.width;
+        var extra = Math.sqrt(Math.max(0, want * want - baked * baked));
+        if (extra >= 0.5) el.style.filter = "blur(" + extra.toFixed(1) + "px)";
         video = document.createElement("video");
         video.className = "creature__video";
         video.muted = true; video.defaultMuted = true; video.setAttribute("muted", "");

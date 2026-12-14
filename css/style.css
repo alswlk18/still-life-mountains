@@ -26,8 +26,8 @@
 
   /* ---- States: the silhouette is what changes with the lamp ------------ */
   --silhouette-opacity-dormant: 0;
-  --silhouette-opacity-sensing: 0.3;
-  --silhouette-opacity-awake: 1;
+  --silhouette-opacity-sensing: 0.12;   /* Figma: creature = black at 40% when fully lit; the sheets above it do the rest */
+  --silhouette-opacity-awake: 0.4;
 
   /* ---- Panel Layers --------------------------------------------------- */
   --panel-tone: #ffffff;
