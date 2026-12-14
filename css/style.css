@@ -34,7 +34,7 @@
   --panel-opacity: 0.45;
   --blur-front: 0px;
   --blur-mid: 0.8px;              /* back and middle are torn paper: only a hint of softness so the deckled edge stays */
-  --blur-back: 0.8px;
+  --blur-back: 3px;
   --layer-bleed: 64px;
   --ridge-damp-exp: 0.6;          /* narrow screens flatten ridges so they stay gentle */
   --ridge-damp-min: 0.4;
@@ -233,14 +233,7 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
   stroke-width: var(--hair);
 }
 .layers .rim { display: none; }   /* the pale rim along the torn edges is off; the paths stay so it can come back */
-/* Torn-paper tone: thin translucent sheets. What lies under a sheet (the sheet behind it, the creature)
-   shows through, and overlaps get a little darker where sheets stack (shade tokens only) */
-.layer--back .body { fill: url(#tone-back); fill-opacity: 1; }
-.layer--mid .body { fill: url(#tone-mid); fill-opacity: 1; }
-.layer--back .tone-top { stop-color: var(--shade-3); stop-opacity: 0.15; }
-.layer--back .tone-bottom { stop-color: var(--shade-3); stop-opacity: 0.08; }
-.layer--mid .tone-top { stop-color: var(--shade-3); stop-opacity: 0.17; }
-.layer--mid .tone-bottom { stop-color: var(--shade-3); stop-opacity: 0.07; }
+/* Plain translucent white sheets (tone and opacity from --panel-tone / --panel-opacity, set on .layers .body above) */
 
 /* ==========================================================================
    Mountain picker — the first screen: 2x2, one screen, no scroll. All four outlines share one scale.

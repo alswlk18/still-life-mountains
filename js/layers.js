@@ -106,7 +106,9 @@
     var a = hash(seed, i), b = hash(seed, i + 1);
     return a + (b - a) * t;
   }
+  var TEAR = false;                   // false: smooth, clean edges (the earlier translucent look). true: torn washi deckle
   function tear(seed, x) {
+    if (!TEAR) return 0;
     return (vnoise(seed, x / 110) - 0.5) * 7 + (vnoise(seed + 1, x / 26) - 0.5) * 4 + (vnoise(seed + 2, x / 7) - 0.5) * 2.2;
   }
   // off: shifts the noise along x (the live ridge flows left, so its deckle flows with it).
