@@ -10,6 +10,8 @@
   var q = new URLSearchParams(location.search);
   if (q.get("hb")) cfg.HEARTBEAT_MS = +q.get("hb");     // ?hb=1000: heartbeat every second (tests)
   var SIM = q.has("sim");
+  var DEFAULT_LIGHT = [255, 140, 40];     // the lamp's warm colour when nobody has picked a mountain (same as the sketch)
+  var COLOR_DEBOUNCE_MS = 400;            // several picks in a row: only the last one reaches the lamp
   var WARMUP_MS = 30000;   // the Arduino ignores its sensor for 30 s after it boots
 
   /* ---------- serial text -> lines -> meaning ---------- */
@@ -37,7 +39,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var el = { connect: $("connect"), mode: $("mode"), conn: $("v-conn"), warm: $("v-warm"), state: $("v-state"),
-             server: $("v-server"), beat: $("v-beat"), log: $("log"), warn: $("warn"), browser: $("browser-note") };
+             server: $("v-server"), color: $("v-color"), beat: $("v-beat"), log: $("log"), warn: $("warn"), browser: $("browser-note") };
   var logLines = [], backend = null, warmEnd = 0, warmTimer = null, connected = false, beatTimer = null, lastBeat = 0;
   var writeCount = 0, lastWriteError = "";
 
@@ -93,9 +95,47 @@
     if (!line.trim()) return;
     pushLog(line);
     var p = parseLine(line);
-    if (p.type === "start") { sawStateSinceStart = false; startWarmup(); }
+    if (p.type === "start") { sawStateSinceStart = false; startWarmup(); sendColor(); }   // the Arduino just restarted: it forgot its colour
     else if (p.type === "warmup-done") { warmupDone(); if (!sawStateSinceStart) sendState("OFF"); }
     else if (p.type === "state") { sawStateSinceStart = true; sendState(p.state); }
+  }
+
+  /* ---------- lamp colour: the visitors' last mountain pick -> "C r g b" over serial ---------- */
+
+  var lights = {}, mountainId = null, colorTimer = null, writeChain = Promise.resolve();
+
+  function lightOf(id) { var m = lights[id]; return (m && m.length === 3) ? m : DEFAULT_LIGHT; }
+  function colorLine() {
+    var c = lightOf(mountainId).map(function (v) { return Math.max(0, Math.min(255, Math.round(+v) || 0)); });
+    return "C " + c.join(" ") + "\n";
+  }
+  SL.hostColorLine = function (id) { var keep = mountainId; mountainId = id; var l = colorLine(); mountainId = keep; return l; };   // for tests
+
+  function sendColor() {
+    var line = colorLine();
+    el.color.textContent = (mountainId || "default") + " · " + line.trim();
+    if (SIM) { pushLog("→ " + line.trim()); return; }
+    if (!port || !port.writable) return;                   // not connected: it is sent again at "start"
+    writeChain = writeChain.then(async function () {
+      var w = port.writable.getWriter();
+      try { await w.write(new TextEncoder().encode(line)); pushLog("→ " + line.trim()); }
+      finally { w.releaseLock(); }
+    }).catch(function (e) { warn("Could not send the colour to the Arduino: " + ((e && e.message) || e)); });
+  }
+  function onMountain(id) {
+    mountainId = id || null;
+    clearTimeout(colorTimer);
+    colorTimer = setTimeout(sendColor, COLOR_DEBOUNCE_MS);
+  }
+  function startColor(be) {
+    fetch(cfg.MOUNTAINS_LIST).then(function (r) { return r.json(); }).then(function (d) {
+      (d.mountains || []).forEach(function (m) { if (m.color && m.color.light) lights[m.id] = m.color.light; });
+    }).catch(function () { /* no table: the default colour is used */ })
+      .then(function () { return be.getMountain(); }).then(onMountain, function () {})
+      .then(function () {
+        be.subscribe(function (msg) { if (msg.kind === "mountain") onMountain(msg.mountain); });
+        setInterval(function () { be.getMountain().then(function (id) { if ((id || null) !== mountainId) onMountain(id); }).catch(function () {}); }, cfg.POLL_MS);   // in case a realtime message was missed
+      });
   }
 
   function heartbeat() {
@@ -155,6 +195,7 @@
     }
     onConnected("Connected (9600 baud)");
     pushLog("— connected —");
+    sendColor();
     readLoop();
   }
 
@@ -235,6 +276,7 @@
     SL.createBackend(cfg).then(function (be) {
       backend = be; SL.backend = be; renderServer();
       el.mode.textContent = (SIM ? "simulator · " : "") + (be.kind === "mock" ? "mock server (this browser only)" : "Supabase");
+      startColor(be);
       if (SIM) { el.connect.hidden = true; onConnected("Simulated Arduino"); runSimulator(); }
     }).catch(function (e) { warn("Server setup failed: " + ((e && e.message) || e)); });
     el.connect.addEventListener("click", connectSerial);

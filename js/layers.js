@@ -294,7 +294,7 @@
       var fsvg = svgOf("layer--front");
       var fcurve = frontCurve;
       var fbody = el("path", { "class": "body", d: bodyPath(fcurve, h, bleed) });
-      var fridge = el("path", { "class": "rim", d: "" });
+      var fridge = el("path", { "class": "ridge", d: "" });               // hairline along the front sheet's top edge (only the front sheet has one)
       fsvg.appendChild(fbody); fsvg.appendChild(fridge);
       box.appendChild(fsvg);
       front = { body: fbody, ridge: fridge };
@@ -305,9 +305,10 @@
 
     function setFront(pts) {
       var curve = smooth(pts);
-      var d = edge(curve, SEED.front, 0, flowOff) + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
+      var top = edge(curve, SEED.front, 0, flowOff);
+      var d = top + " L" + curve.last[0].toFixed(1) + "," + (H + bleed) + " L" + curve.first[0].toFixed(1) + "," + (H + bleed) + " Z";
       front.body.setAttribute("d", d);
-      if (RIM) front.ridge.setAttribute("d", edge(curve, SEED.front + 20, 2.5, flowOff));   // pale fibre rim, as on the back layers
+      front.ridge.setAttribute("d", top);                                                     // the hairline along the front sheet's top edge (open path, not closed)
     }
 
     // Reduced motion: no flow. A still ridge that rises with the brightness.

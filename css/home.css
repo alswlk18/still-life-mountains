@@ -1,0 +1,293 @@
+/* ==========================================================================
+   Home — the black "before the light" screen (Figma frames Home / Concept / Object).
+   Sheets are drawn and moved by js/home.js. This file: the black ground, the words, the panels.
+   Panel content is empty for now; fill .home__panel-body in index.html.
+   ========================================================================== */
+
+.home {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+  transition: opacity 700ms var(--ease-wake);
+}
+.home[hidden] { display: none; }
+
+/* The scroller only scrolls while Concept is open (its design system sits below the first screen). */
+.home__scroller { position: absolute; inset: 0; overflow: hidden; overscroll-behavior: contain; }
+.home[data-state="concept"] .home__scroller { overflow-y: auto; }
+.home__stage { position: relative; height: 100svh; }
+.home.is-leaving { opacity: 0; pointer-events: none; }
+
+/* ---- sheets: the same translucent white as the site's sheets, 45% fill x 18% layer = what the Figma frames show ---- */
+.home__sheets { position: absolute; inset: 0; }   /* inside the stage: the sheets scroll away with the Concept page, like the Figma frame */
+.home__sheet, .home__edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;              /* the sheets run past the edges, so the blur never fades into a dark frame */
+  pointer-events: none;           /* only the sheet's own shape takes presses (below) */
+}
+.home__sheet { opacity: 0.18; filter: blur(3px); }
+.home__sheet path { fill: #fff; fill-opacity: 0.45; pointer-events: fill; cursor: pointer; }
+.home__edge { opacity: 0.18; transition: opacity 600ms var(--ease-wake); }   /* hairline along the front sheet: only on the Home frame */
+.home__edge path { fill: none; stroke: #c6c6c6; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.home:not([data-state="home"]) .home__edge { opacity: 0; }
+.home:not([data-state="home"]) .home__sheet path { cursor: default; }
+/* hovering (or pressing) a sheet turns its word white. The sheet itself does not change: the sheets overlap, so lighting one would light the ones below it too. */
+.home[data-hot="back"]  [data-word="enter"],
+.home[data-hot="mid"]   [data-word="object"],
+.home[data-hot="front"] [data-word="concept"] { color: #fff; }
+
+/* ---- title and words: they leave while a panel is open ---- */
+.home__title, .home__words {
+  transition: opacity 600ms var(--ease-wake), visibility 0s linear 0s;
+}
+.home:not([data-state="home"]) .home__words,
+.home[data-state="object"] .home__title {          /* Concept keeps the title exactly where Home has it */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 500ms var(--ease-wake), visibility 0s linear 500ms;
+}
+
+.home__title {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  margin: 0;
+  padding: var(--title-top) var(--stage-margin) 0;   /* same place as the title on the mountain screens */
+  color: #fff;
+  pointer-events: none;
+}
+
+/* one word per sheet, at the right edge: Enter on the back sheet, Object on the middle one, Concept on the front one */
+.home__word {
+  --home-word: clamp(32px, 3.222vw, 62px);           /* 61.87px at 1920 */
+  appearance: none;
+  position: absolute;
+  right: 4.167vw;                                    /* 80px at 1920 */
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--home-word);
+  line-height: 1.29;
+  text-align: right;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: color 300ms var(--ease-wake);
+}
+.home__word--enter   { top: 26.2svh; }
+.home__word--object  { top: 55.22svh; }
+.home__word--concept { top: 83.74svh; }
+/* All three words are grey. Mouse: white on hover. Touch has no hover, so the word turns white only while it is pressed. */
+@media (hover: hover) and (pointer: fine) {
+  .home__word:hover { color: #fff; }
+}
+.home__word:active { color: #fff; transition-duration: 80ms; }
+.home__word:focus-visible { color: #fff; }
+.home__word:focus-visible { outline: var(--hair) solid #fff; outline-offset: 6px; }
+
+/* ---- panels (Object, Concept): they open on the lifted sheet ---- */
+.home__panel {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 400ms var(--ease-wake), visibility 0s linear 400ms;
+}
+.home[data-state="object"] .home__panel[data-panel="object"],
+.home[data-state="concept"] .home__panel[data-panel="concept"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 700ms var(--ease-wake) 500ms, visibility 0s linear 500ms;   /* after the sheet has risen */
+}
+.home__panel-body {                                  /* the content area on the Object sheet; empty for now */
+  position: absolute;
+  left: var(--stage-margin);
+  right: var(--stage-margin);
+  top: 24svh;
+  bottom: 8svh;
+  overflow: auto;
+}
+/* Close: one button for every panel (Figma Concept frame: X icon + "Close", Instrument Serif 33px, top right) */
+.home__close {
+  appearance: none;
+  position: absolute;
+  top: 3.95svh;
+  right: 2.55vw;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 0;
+  padding: var(--space-1) 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: clamp(22px, 1.726vw, 33.13px);
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 400ms var(--ease-wake), visibility 0s linear 400ms, color 300ms var(--ease-wake);
+}
+.home__close img { display: block; width: 20px; height: 21px; opacity: 0.6; transition: opacity 300ms var(--ease-wake); }
+.home:not([data-state="home"]) .home__close { opacity: 1; visibility: visible; transition-delay: 500ms, 500ms, 0s; }
+@media (hover: hover) and (pointer: fine) { .home__close:hover { color: #fff; } .home__close:hover img { opacity: 1; } }
+.home__close:active { color: #fff; transition-duration: 80ms; }
+.home__close:active img { opacity: 1; }
+.home__close:focus-visible { color: #fff; outline: var(--hair) solid #fff; outline-offset: var(--space-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .home, .home__edge, .home__title, .home__words, .home__panel, .home__more, .home__word, .home__close { transition-duration: 1ms; transition-delay: 0s; }
+}
+
+
+/* ==========================================================================
+   Concept panel — first screen: the idea in two lines and two words.
+   Positions are the Figma frame (1920x1080) as shares of the screen, so the title keeps its place.
+   ========================================================================== */
+.concept { pointer-events: none; }
+.concept > * { pointer-events: auto; }
+.concept__lead, .concept__rule, .concept__pair { position: absolute; left: var(--stage-margin); right: var(--stage-margin); margin: 0; }
+.concept__lead {
+  top: 49.76svh;
+  font-family: var(--font-ko);
+  font-size: clamp(17px, 1.667vw, 32px);
+  line-height: 1.625;
+  color: #fff;
+}
+.concept__lead span { display: block; }
+.concept__rule { top: 67.54svh; height: 0; border: 0; border-top: 1px solid #b7b7b7; }
+.concept__pair { top: 71.62svh; display: grid; grid-template-columns: calc(52.08vw - var(--stage-margin)) 1fr; }
+.concept__word { display: flex; align-items: baseline; gap: 0.73vw; margin: 0; font-weight: 400; white-space: nowrap; }
+.concept__en { font-family: var(--font); font-size: clamp(52px, 4.583vw, 88px); line-height: 1.3; color: #fff; }
+.concept__ko { font-family: var(--font-ko); font-size: clamp(14px, 1.5625vw, 30px); color: #b7b7b7; }
+.concept__desc { margin: 0.2vw 0 0; font-family: var(--font-ko); font-size: clamp(14px, 1.5625vw, 30px); line-height: 1.3; color: #b7b7b7; }
+
+/* ==========================================================================
+   Design system (below the Concept hero) — cards on the front sheet's tone.
+   Content is the site's own: shades, mountain colours, lamp states, type, spacing, layout, motion.
+   ========================================================================== */
+.home__more {
+  position: relative;
+  z-index: 2;
+  background: #393939;                              /* three white sheets at 18% x 45% over black, as the Figma frame shows */
+  padding: clamp(40px, 3.6vw, 70px) 8.49vw var(--space-7);
+  color: var(--text);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 600ms var(--ease-wake), visibility 0s linear 600ms;
+}
+.home[data-state="concept"] .home__more { opacity: 1; visibility: visible; transition-delay: 500ms, 500ms; }
+
+/* "Design System" heading above the cards: the size of Still / Life, on the left margin of the page */
+.ds-heading { margin: 0 0 clamp(28px, 2.9vw, 56px) calc(var(--stage-margin) - 8.49vw); font-family: var(--font); font-weight: 400; font-size: clamp(52px, 4.583vw, 88px); line-height: 1.3; color: #fff; }
+.ds-card { background: var(--shade-1); padding: clamp(28px, 3.6vw, 64px); margin: 0 0 clamp(48px, 5.1vw, 98px); }
+.ds-card:last-child { margin-bottom: 0; }
+.ds-title { margin: 0 0 var(--space-5); font-weight: 400; font-size: clamp(40px, 3.75vw, 72px); line-height: 1; }
+.ds-sub { margin: var(--space-6) 0 var(--space-4); font-weight: 400; font-size: clamp(26px, 2.3vw, 44px); line-height: 1.1; }
+.ds-title + .ds-sub { margin-top: 0; }
+.ds-sub--ko { font-family: var(--font-ko); letter-spacing: -0.02em; }   /* the Pretendard heading is set in Pretendard, as the Instrument Serif one is in Instrument Serif */
+.ds-sub2 { margin: var(--space-3) 0 var(--space-2); font-size: var(--type-h3); line-height: var(--type-h3-lh); }
+.ds-name { margin: 0; font-size: var(--type-small); line-height: var(--type-small-lh); color: var(--text); }
+.ds-val { margin: 0; font-size: var(--type-note); line-height: var(--type-note-lh); color: var(--text-faint); }
+.ds-note { margin: calc(-1 * var(--space-2)) 0 var(--space-4); font-size: var(--type-small); line-height: var(--type-small-lh); color: var(--text-muted); }
+.ds-note--inline { display: inline; margin: 0 0 0 var(--space-3); font-family: var(--font-ko); font-size: var(--type-note); }
+
+/* shades */
+.ds-chips { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--gutter); }
+.ds-chip__c { display: block; aspect-ratio: 1 / 1; background: var(--c); border: var(--hair) solid var(--line); margin-bottom: var(--space-2); }
+
+/* mountains: page / sheet / line colour + the lamp */
+.ds-mountains { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gutter); }
+.ds-mtn__chips { display: grid; grid-template-columns: repeat(4, 1fr); height: 64px; margin-bottom: var(--space-2); border: var(--hair) solid var(--line); }
+.ds-mtn__chips span { display: block; }
+
+/* lamp states: five frames from the Figma "Still, Life" cover slides (cover, four sheets, star, title; positions are the Figma insets) */
+.ds-states { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gutter); }
+.ds-state { margin: 0; min-width: 0; }
+.ds-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; border: var(--hair) solid var(--line); }
+.ds-f { position: absolute; display: block; }
+.ds-f img { position: absolute; display: block; max-width: none; }
+.ds-f--bg { inset: 0; width: 100%; height: 100%; }
+.ds-f--back  { inset: 7.55% -2.08% -2.9% -2.08%; }   .ds-f--back img  { left: -0.3%; top: -0.58%; width: 100.6%; height: 101.16%; }
+.ds-f--mid   { inset: 42.11% -2.08% -5.74% -2.08%; } .ds-f--mid img   { left: -0.3%; top: -0.87%; width: 100.6%; height: 101.74%; }
+.ds-f--front { inset: 71.01% -2.08% -3.87% -2.08%; } .ds-f--front img { left: -0.3%; top: -1.69%; width: 100.6%; height: 103.38%; }
+.ds-f--edge  { inset: 71.01% -2.08% 23.16% -2.08%; } .ds-f--edge img  { left: 0; top: -0.79%; width: 100%; height: 101.59%; }
+.ds-f--star1 { inset: 27.36% 32.29% 11.96% 33.58%; } .ds-f--star1 img { left: -12.81%; top: -15.26%; width: 125.62%; height: 120.97%; }
+.ds-f--star2 { inset: 16.67% 26.28% 1.26% 27.56%; }  .ds-f--star2 img { left: -8.84%; top: -11.28%; width: 117.68%; height: 113.01%; }
+.ds-f--title { left: 6.25%; top: 16.67%; font-size: 11.458cqw; line-height: 1.3; color: #2a2a2a; white-space: nowrap; }
+.ds-state dl { margin: 0; font-size: var(--type-note); line-height: var(--type-note-lh); }
+.ds-state dl div { display: flex; justify-content: space-between; gap: var(--space-3); border-top: var(--hair) solid var(--line); padding: var(--space-1) 0; }
+.ds-state dt { color: var(--text-faint); }
+.ds-state dd { margin: 0; color: var(--text); }
+
+/* type: the site itself only has .t-display; the other steps are defined here, from the site's tokens, for the samples */
+.ds .t-h2 { font-size: var(--type-h2); line-height: var(--type-h2-lh); }
+.ds .t-h3 { font-size: var(--type-h3); line-height: var(--type-h3-lh); }
+.ds .t-body { font-size: var(--type-body); line-height: var(--type-body-lh); }
+.ds .t-small { font-size: var(--type-small); line-height: var(--type-small-lh); }
+.ds .t-note { font-size: var(--type-note); line-height: var(--type-note-lh); }
+/* type */
+.ds-rows { border-top: var(--hair) solid var(--line); }
+.ds-row { display: grid; grid-template-columns: minmax(140px, 22%) 1fr; gap: var(--gutter); align-items: center; padding: var(--space-4) 0; border-bottom: var(--hair) solid var(--line); }
+.ds-row__sample { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ds-ko { font-family: var(--font-ko); font-size: var(--type-body); line-height: var(--type-body-lh); }
+.ds-ko--lead { font-size: 32px; line-height: 1.6; }
+.ds-ko--cap { font-size: 30px; line-height: 1.3; color: var(--text-muted); }
+
+/* spacing */
+.ds-space { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: var(--space-3); padding: var(--space-1) 0; font-size: var(--type-small); }
+.ds-space__bar { display: block; width: var(--w); height: 12px; background: var(--shade-6); }
+
+/* layout: 12 columns with the 80px margins of the 1440 desktop */
+.ds-screen { position: relative; aspect-ratio: 1440 / 900; background: var(--shade-0); border: var(--hair) solid var(--line); overflow: hidden; }
+.ds-screen__cols { position: absolute; inset: 0 5.556% ; display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.667%; }
+.ds-screen__cols span { background: rgba(0, 0, 0, 0.07); }
+.ds-screen__margin { position: absolute; top: 0; bottom: 0; width: 5.556%; background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,.05) 6px 7px); }
+.ds-screen__margin--l { left: 0; } .ds-screen__margin--r { right: 0; }
+.ds-facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; font-size: var(--type-small); color: var(--text-muted); }
+
+/* motion */
+.ds-time { display: grid; grid-template-columns: 140px 1fr 80px; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; font-size: var(--type-small); }
+.ds-time__bar { display: block; height: 12px; width: calc(var(--d) / 3000 * 100%); background: var(--shade-6); }
+.ds-time span:last-child { text-align: right; color: var(--text-muted); }
+.ds-curves { display: flex; gap: var(--space-6); flex-wrap: wrap; }
+.ds-curve { margin: 0; width: 160px; }
+.ds-curve svg { display: block; width: 100%; height: auto; overflow: visible; margin-bottom: var(--space-2); }
+.ds-curve rect { fill: none; stroke: var(--line); }
+.ds-curve path { fill: none; stroke: var(--shade-6); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* Typography, Spacing & Layout and Motion: two columns side by side, so the page is shorter */
+.ds-two { display: grid; gap: var(--space-5) clamp(32px, 4vw, 72px); align-items: start; }
+.ds-two--type   { grid-template-columns: 1fr 1fr; }
+.ds-two--space  { grid-template-columns: minmax(220px, 27%) 1fr; }
+.ds-two--motion { grid-template-columns: 1.25fr 1fr; }
+.ds-col { min-width: 0; }
+.ds-two .ds-sub { margin-top: 0; }
+.ds-two--type .ds-row { grid-template-columns: 1fr; gap: var(--space-1); align-items: start; padding: var(--space-3) 0; }
+.ds-two--type .ds-row__meta { display: flex; align-items: baseline; gap: var(--space-3); }
+.ds-two--type .ds-row__sample.t-display { font-size: clamp(64px, 8.4vw, 160px); line-height: 0.95; }   /* the Display sample is scaled to fit its half; the label keeps the real size */
+.ds-spaces { border-top: var(--hair) solid var(--line); }
+.ds-space { padding: var(--space-3) 0; border-bottom: var(--hair) solid var(--line); }
+
+@media (max-width: 768px) {
+  .home__more { padding-left: 5vw; padding-right: 5vw; }
+  .ds-chips { grid-template-columns: repeat(4, 1fr); }
+  .ds-mountains { grid-template-columns: repeat(2, 1fr); }
+  .ds-states { grid-template-columns: repeat(2, 1fr); }
+  .ds-row { grid-template-columns: 1fr; gap: var(--space-2); }
+  .ds-two--type, .ds-two--space, .ds-two--motion { grid-template-columns: 1fr; }
+  .ds-time { grid-template-columns: 96px 1fr 64px; }
+  .concept__pair { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+}

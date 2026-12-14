@@ -10,9 +10,224 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="css/style.css?v=202612141600">
+<link rel="stylesheet" href="css/style.css?v=202612141800">
+<link rel="stylesheet" href="css/home.css?v=202612142000">
 </head>
 <body>
+
+<!-- Home: the black screen before the light. Enter = the mountain picker; Object / Concept lift their sheet and open a panel.
+     Sheets are drawn by js/home.js. The Object panel is empty on purpose (put its content in its .home__panel-body).
+     The Concept panel scrolls: hero text first, then the design system below (cards at the bottom of this block). -->
+<section class="home" id="home" data-state="home" aria-label="Still, Life">
+  <div class="home__scroller" id="home-scroller">
+    <div class="home__stage">
+      <div class="home__sheets" aria-hidden="true"></div>
+      <p class="home__title t-display">Still, Life</p>
+      <nav class="home__words" aria-label="Home">
+        <button class="home__word home__word--enter" type="button" data-word="enter">Enter</button>
+        <button class="home__word home__word--object" type="button" data-word="object">Object</button>
+        <button class="home__word home__word--concept" type="button" data-word="concept">Concept</button>
+      </nav>
+
+      <section class="home__panel" data-panel="object" aria-label="Object">
+        <div class="home__panel-body"></div>
+      </section>
+
+      <section class="home__panel concept" data-panel="concept" aria-label="Concept">
+        <p class="concept__lead">
+          <span>조명의 반투명한 판 너머로, 무언가가 조용히 곁에 머물러 있습니다</span>
+          <span>내가 움직이면 빛이 밝아지며, 판 너머의 존재가 실루엣으로 드러납니다</span>
+        </p>
+        <hr class="concept__rule">
+        <div class="concept__pair">
+          <div class="concept__term">
+            <h2 class="concept__word"><span class="concept__en">Still</span><span class="concept__ko">고요한</span></h2>
+            <p class="concept__desc">소리도 움직임도 없이, 그 자리에 머무는 상태</p>
+          </div>
+          <div class="concept__term">
+            <h2 class="concept__word"><span class="concept__en">Life</span><span class="concept__ko">존재</span></h2>
+            <p class="concept__desc">보이지 않던 존재를 비로소 알아차리는 순간</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Design system (Concept panel, below the first screen). Built from the site's own tokens and data as of the last
+         update; the mountain colours are read from assets/mountains.json by js/home.js. -->
+    <div class="home__more ds" data-more="concept">
+      <h2 class="ds-heading">Design System</h2>
+      <article class="ds-card" aria-labelledby="ds-color">
+        <h2 class="ds-title" id="ds-color">Color &amp; Light</h2>
+
+        <h3 class="ds-sub">Shade</h3>
+        <div class="ds-chips">
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-0)"></span><p class="ds-name">Light</p><p class="ds-val">#FFFFFF</p></div>
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-1)"></span><p class="ds-name">Background</p><p class="ds-val">#F5F5F5</p></div>
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-2)"></span><p class="ds-name">Surface</p><p class="ds-val">#E2E2E2</p></div>
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-3)"></span><p class="ds-name">Line</p><p class="ds-val">#C6C6C6</p></div>
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-4)"></span><p class="ds-name">Faint text</p><p class="ds-val">#9A9A9A</p></div>
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-5)"></span><p class="ds-name">Muted text</p><p class="ds-val">#666666</p></div>
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-6)"></span><p class="ds-name">Text</p><p class="ds-val">#2A2A2A</p></div>
+          <div class="ds-chip"><span class="ds-chip__c" style="--c:var(--shade-7)"></span><p class="ds-name">Silhouette</p><p class="ds-val">#000000</p></div>
+        </div>
+
+        <h3 class="ds-sub">Mountains</h3>
+        <p class="ds-note">One quiet colour per mountain. The page, the sheets and the hairline take it softly; the lamp takes the RGB.</p>
+        <div class="ds-mountains" id="ds-mountains"></div>
+
+        <h3 class="ds-sub">Lamp states</h3>
+        <p class="ds-note">The lamp goes through five steps. The shadow behind the sheets (the star here stands for any creature) shows up as the light comes.</p>
+        <div class="ds-states">
+          <figure class="ds-state">
+            <div class="ds-frame">
+              <img class="ds-f ds-f--bg" src="assets/home/states/cover-bg.svg" alt="">
+              <span class="ds-f ds-f--back"><img src="assets/home/states/sheet-back.svg" alt=""></span>
+              <span class="ds-f ds-f--mid"><img src="assets/home/states/sheet-mid.svg" alt=""></span>
+              <span class="ds-f ds-f--front"><img src="assets/home/states/sheet-front.svg" alt=""></span>
+              <span class="ds-f ds-f--edge"><img src="assets/home/states/sheet-front-edge.svg" alt=""></span>
+              <span class="ds-f ds-f--title">Still, Life</span>
+            </div>
+            <figcaption><p class="ds-sub2">Idle</p><dl><div><dt>Lamp</dt><dd>30 / 255</dd></div><div><dt>Shadow</dt><dd>none</dd></div></dl></figcaption>
+          </figure>
+          <figure class="ds-state">
+            <div class="ds-frame">
+              <img class="ds-f ds-f--bg" src="assets/home/states/cover-bg.svg" alt="">
+              <span class="ds-f ds-f--star1"><img src="assets/home/states/star-faint.svg" alt=""></span>
+              <span class="ds-f ds-f--back"><img src="assets/home/states/sheet-back.svg" alt=""></span>
+              <span class="ds-f ds-f--mid"><img src="assets/home/states/sheet-mid.svg" alt=""></span>
+              <span class="ds-f ds-f--front"><img src="assets/home/states/sheet-front.svg" alt=""></span>
+              <span class="ds-f ds-f--edge"><img src="assets/home/states/sheet-front-edge.svg" alt=""></span>
+              <span class="ds-f ds-f--title">Still, Life</span>
+            </div>
+            <figcaption><p class="ds-sub2">Waking</p><dl><div><dt>Lamp</dt><dd>30 → 250</dd></div><div><dt>Fade</dt><dd>1500ms</dd></div></dl></figcaption>
+          </figure>
+          <figure class="ds-state">
+            <div class="ds-frame">
+              <img class="ds-f ds-f--bg" src="assets/home/states/cover-bg.svg" alt="">
+              <span class="ds-f ds-f--star2"><img src="assets/home/states/star-full.svg" alt=""></span>
+              <span class="ds-f ds-f--back"><img src="assets/home/states/sheet-back.svg" alt=""></span>
+              <span class="ds-f ds-f--mid"><img src="assets/home/states/sheet-mid.svg" alt=""></span>
+              <span class="ds-f ds-f--front"><img src="assets/home/states/sheet-front.svg" alt=""></span>
+              <span class="ds-f ds-f--edge"><img src="assets/home/states/sheet-front-edge.svg" alt=""></span>
+              <span class="ds-f ds-f--title">Still, Life</span>
+            </div>
+            <figcaption><p class="ds-sub2">Active</p><dl><div><dt>Lamp</dt><dd>250 / 255</dd></div><div><dt>Shadow</dt><dd>full</dd></div></dl></figcaption>
+          </figure>
+          <figure class="ds-state">
+            <div class="ds-frame">
+              <img class="ds-f ds-f--bg" src="assets/home/states/cover-bg.svg" alt="">
+              <span class="ds-f ds-f--star1"><img src="assets/home/states/star-faint.svg" alt=""></span>
+              <span class="ds-f ds-f--back"><img src="assets/home/states/sheet-back.svg" alt=""></span>
+              <span class="ds-f ds-f--mid"><img src="assets/home/states/sheet-mid.svg" alt=""></span>
+              <span class="ds-f ds-f--front"><img src="assets/home/states/sheet-front.svg" alt=""></span>
+              <span class="ds-f ds-f--edge"><img src="assets/home/states/sheet-front-edge.svg" alt=""></span>
+              <span class="ds-f ds-f--title">Still, Life</span>
+            </div>
+            <figcaption><p class="ds-sub2">Returning</p><dl><div><dt>Lamp</dt><dd>250 → 30</dd></div><div><dt>Fade</dt><dd>1500ms</dd></div></dl></figcaption>
+          </figure>
+          <figure class="ds-state">
+            <div class="ds-frame">
+              <img class="ds-f ds-f--bg" src="assets/home/states/cover-bg.svg" alt="">
+              <span class="ds-f ds-f--back"><img src="assets/home/states/sheet-back.svg" alt=""></span>
+              <span class="ds-f ds-f--mid"><img src="assets/home/states/sheet-mid.svg" alt=""></span>
+              <span class="ds-f ds-f--front"><img src="assets/home/states/sheet-front.svg" alt=""></span>
+              <span class="ds-f ds-f--edge"><img src="assets/home/states/sheet-front-edge.svg" alt=""></span>
+              <span class="ds-f ds-f--title">Still, Life</span>
+            </div>
+            <figcaption><p class="ds-sub2">Idle</p><dl><div><dt>Lamp</dt><dd>30 / 255</dd></div><div><dt>Shadow</dt><dd>none</dd></div></dl></figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="ds-card" aria-labelledby="ds-type">
+        <h2 class="ds-title" id="ds-type">Typography</h2>
+        <div class="ds-two ds-two--type">
+        <div class="ds-col">
+        <h3 class="ds-sub">Instrument Serif</h3>
+        <div class="ds-rows">
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">Display</p><p class="ds-val">clamp(96px, 11.46vw, 220px) / 0.9</p></div><p class="ds-row__sample t-display">Still, Life</p></div>
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">H2</p><p class="ds-val">44px / 1.1</p></div><p class="ds-row__sample t-h2">Still, until you move, then Life</p></div>
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">H3</p><p class="ds-val">28px / 1.2</p></div><p class="ds-row__sample t-h3">Still, until you move, then Life</p></div>
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">Body</p><p class="ds-val">20px / 1.55</p></div><p class="ds-row__sample t-body">Still, until you move, then Life</p></div>
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">Small</p><p class="ds-val">16px / 1.5</p></div><p class="ds-row__sample t-small">Still, until you move, then Life</p></div>
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">Note</p><p class="ds-val">13px / 1.4</p></div><p class="ds-row__sample t-note">Still, until you move, then Life</p></div>
+        </div>
+        </div>
+        <div class="ds-col">
+        <h3 class="ds-sub ds-sub--ko">Pretendard <span class="ds-note ds-note--inline">Korean text: the sheets and this page</span></h3>
+        <div class="ds-rows">
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">Lead</p><p class="ds-val">32px / 1.6</p></div><p class="ds-row__sample ds-ko ds-ko--lead">고요하게 당신 곁에 머무는 존재</p></div>
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">Caption</p><p class="ds-val">30px / 1.3</p></div><p class="ds-row__sample ds-ko ds-ko--cap">고요하게 당신 곁에 머무는 존재</p></div>
+          <div class="ds-row"><div class="ds-row__meta"><p class="ds-name">Body</p><p class="ds-val">20px / 1.55</p></div><p class="ds-row__sample ds-ko">고요하게 당신 곁에 머무는 존재</p></div>
+        </div>
+      </div>
+      </div>
+      </article>
+
+      <article class="ds-card" aria-labelledby="ds-space">
+        <h2 class="ds-title" id="ds-space">Spacing &amp; Layout</h2>
+        <div class="ds-two ds-two--space">
+        <div class="ds-col">
+        <h3 class="ds-sub">Spacing</h3>
+        <div class="ds-spaces">
+          <div class="ds-space"><span>4px</span><span class="ds-space__bar" style="--w:4px"></span></div>
+          <div class="ds-space"><span>8px</span><span class="ds-space__bar" style="--w:8px"></span></div>
+          <div class="ds-space"><span>16px</span><span class="ds-space__bar" style="--w:16px"></span></div>
+          <div class="ds-space"><span>24px</span><span class="ds-space__bar" style="--w:24px"></span></div>
+          <div class="ds-space"><span>40px</span><span class="ds-space__bar" style="--w:40px"></span></div>
+          <div class="ds-space"><span>64px</span><span class="ds-space__bar" style="--w:64px"></span></div>
+          <div class="ds-space"><span>104px</span><span class="ds-space__bar" style="--w:104px"></span></div>
+          <div class="ds-space"><span>168px</span><span class="ds-space__bar" style="--w:168px"></span></div>
+        </div>
+        </div>
+        <div class="ds-col">
+        <h3 class="ds-sub">Layout</h3>
+        <div class="ds-screen" role="img" aria-label="Desktop screen: 12 columns and side margins">
+          <div class="ds-screen__cols" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="ds-screen__margin ds-screen__margin--l" aria-hidden="true"></div>
+          <div class="ds-screen__margin ds-screen__margin--r" aria-hidden="true"></div>
+        </div>
+        <p class="ds-facts"><span>Desktop 1440px</span><span>12 columns</span><span>Gutter 24px</span><span>Margin 80px</span><span>First screen margin 6.25vw</span></p>
+        <p class="ds-facts"><span>Tablet margin 40px</span><span>Mobile 4 columns</span><span>Gutter 16px</span><span>Margin 20px</span></p>
+      </div>
+      </div>
+      </article>
+
+      <article class="ds-card" aria-labelledby="ds-motion">
+        <h2 class="ds-title" id="ds-motion">Motion</h2>
+        <div class="ds-two ds-two--motion">
+        <div class="ds-col">
+        <h3 class="ds-sub">Durations</h3>
+        <div class="ds-timeline">
+          <div class="ds-time"><span>Sense</span><span class="ds-time__bar" style="--d:600"></span><span>600ms</span></div>
+          <div class="ds-time"><span>Lamp colour</span><span class="ds-time__bar" style="--d:1000"></span><span>1000ms</span></div>
+          <div class="ds-time"><span>Sheets move</span><span class="ds-time__bar" style="--d:1200"></span><span>1200ms</span></div>
+          <div class="ds-time"><span>Lamp fade</span><span class="ds-time__bar" style="--d:1500"></span><span>1500ms</span></div>
+          <div class="ds-time"><span>Hold</span><span class="ds-time__bar" style="--d:2000"></span><span>2000ms</span></div>
+          <div class="ds-time"><span>Wake</span><span class="ds-time__bar" style="--d:3000"></span><span>3000ms</span></div>
+          <div class="ds-time"><span>Fade</span><span class="ds-time__bar" style="--d:3000"></span><span>3000ms</span></div>
+        </div>
+        </div>
+        <div class="ds-col">
+        <h3 class="ds-sub">Easing</h3>
+        <div class="ds-curves">
+          <figure class="ds-curve">
+            <svg viewBox="0 0 100 100" role="img" aria-label="Ease, wake curve"><rect width="100" height="100"/><path d="M0,100 C22,39 36,0 100,0"/></svg>
+            <figcaption><p class="ds-name">Ease, wake</p><p class="ds-val">cubic-bezier(0.22, 0.61, 0.36, 1)</p></figcaption>
+          </figure>
+          <figure class="ds-curve">
+            <svg viewBox="0 0 100 100" role="img" aria-label="Ease, fade curve"><rect width="100" height="100"/><path d="M0,100 C45,100 55,0 100,0"/></svg>
+            <figcaption><p class="ds-name">Ease, fade</p><p class="ds-val">cubic-bezier(0.45, 0, 0.55, 1)</p></figcaption>
+          </figure>
+        </div>
+      </div>
+      </div>
+      </article>
+    </div>
+  </div>
+
+  <button class="home__close" type="button" data-home-close><img src="assets/home/close-icon.svg" width="20" height="21" alt="">Close</button>
+</section>
 
 <main class="stage" data-view="select">
   <h1 class="stage__title t-display">Still, Life</h1>
@@ -69,12 +284,13 @@
 <script src="js/data.js?v=202612111000"></script>
 <script src="js/lamp.js?v=202612011744"></script>
 <script src="js/ridges.js?v=202612011744"></script>
-<script src="js/layers.js?v=202612141600"></script>
-<script src="js/creatures.js?v=202612111000"></script>
-<script src="js/creature-renderers.js?v=202612141700"></script>
+<script src="js/layers.js?v=202612141800"></script>
+<script src="js/creatures.js?v=202612141900"></script>
+<script src="js/creature-renderers.js?v=202612141900"></script>
 <script src="js/select.js?v=202612011744"></script>
 <script src="js/ui.js?v=202612011744"></script>
-<script src="js/backend.js?v=202612011744"></script>
-<script src="js/main.js?v=202612111000"></script>
+<script src="js/backend.js?v=202612141800"></script>
+<script src="js/home.js?v=202612141950"></script>
+<script src="js/main.js?v=202612141800"></script>
 </body>
 </html>

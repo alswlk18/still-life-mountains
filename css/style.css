@@ -124,6 +124,17 @@ html {
 
 body { margin: 0; background: var(--bg); min-width: var(--min-width); overflow: hidden; }
 
+/* A chosen mountain tints the page softly (colours come from mountains.json "color", set by main.js).
+   Page, sheets and hairlines glide to the new colour; the picker and the default stay neutral grey. */
+html[data-mountain] {
+  --bg: var(--mtn-bg);
+  --panel-tone: var(--mtn-tone);
+  --line: color-mix(in srgb, var(--mtn-line) 55%, var(--shade-3));
+}
+html, body { transition: background-color 1200ms var(--ease-wake); }
+.layers .body { transition: fill 1200ms var(--ease-wake); }
+@media (prefers-reduced-motion: reduce) { html, body, .layers .body { transition: none; } }
+
 h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 
 ::selection { background: var(--shade-7); color: var(--shade-0); }
