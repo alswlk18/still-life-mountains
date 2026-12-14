@@ -122,6 +122,22 @@
       });
       var offset = 0, lastState = null;
 
+      // A fast lane for the two things a visitor does (Enter / Home = power, picking a mountain = colour): a broadcast goes
+      // straight to the other pages, without waiting for the database write and its change feed (which is a few hundred ms slower).
+      // The database write still happens (it is what a page that opens later reads); a change from the feed right after a
+      // broadcast is the same news again and is skipped.
+      var busReady = false, busListeners = [], lastBus = 0;
+      var bus = sb.channel("still-life-bus", { config: { broadcast: { self: false } } });
+      ["power", "mountain"].forEach(function (ev) {
+        bus.on("broadcast", { event: ev }, function (m) {
+          lastBus = Date.now();
+          var pl = (m && m.payload) || {};
+          busListeners.forEach(function (fn) { fn(ev === "power" ? { kind: "power", on: !!pl.on } : { kind: "mountain", mountain: pl.mountain || null }); });
+        });
+      });
+      bus.subscribe(function (status) { busReady = status === "SUBSCRIBED"; });
+      function fast(ev, payload) { if (busReady) { try { bus.send({ type: "broadcast", event: ev, payload: payload }); } catch (e) { /* the database write still carries it */ } } }
+
       // The server decides what time it is: triggers in schema.sql stamp changed_at / seen_at.
       // The browser only measures how far its own clock is from the server's.
       function syncClock() {
@@ -153,10 +169,12 @@
           // and make a visitor's click look like a sign of life from the host.
           setMountain: function (id) {
             if (id !== null && (!id || typeof id !== "string")) return Promise.reject(new Error("unknown mountain"));
+            fast("mountain", { mountain: id });
             return sb.from("lamp_mountain").update({ mountain: id }).eq("id", 1).then(fail).then(function () { return true; });
           },
           // lamp_power: its own table too (a visitor's Enter must not look like a sign of life from the host)
           setPower: function (on) {
+            fast("power", { on: !!on });
             return sb.from("lamp_power").update({ lit: !!on }).eq("id", 1).then(fail).then(function () { return true; });
           },
           getPower: function () {
@@ -180,13 +198,14 @@
                 if (p.new) fn({ kind: "event", event: { state: p.new.state, createdAt: Date.parse(p.new.created_at) } });
               })
               .on("postgres_changes", { event: "*", schema: "public", table: "lamp_mountain" }, function (p) {
-                if (p.new) fn({ kind: "mountain", mountain: p.new.mountain || null });
+                if (p.new && Date.now() - lastBus > 1500) fn({ kind: "mountain", mountain: p.new.mountain || null });
               })
               .on("postgres_changes", { event: "*", schema: "public", table: "lamp_power" }, function (p) {
-                if (p.new) fn({ kind: "power", on: !!p.new.lit });
+                if (p.new && Date.now() - lastBus > 1500) fn({ kind: "power", on: !!p.new.lit });
               })
               .subscribe();
-            return function () { sb.removeChannel(ch); };
+            busListeners.push(fn);
+            return function () { sb.removeChannel(ch); busListeners = busListeners.filter(function (f) { return f !== fn; }); };
           },
           cleanup: function (keepDays) {
             var cutoff = new Date(Date.now() + offset - (keepDays || 7) * 86400000).toISOString();
