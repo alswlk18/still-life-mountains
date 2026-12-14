@@ -111,6 +111,7 @@
 *, *::before, *::after { box-sizing: border-box; border-radius: 0; }
 
 html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;   /* phones keep the sizes we set */
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -189,22 +190,7 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 }
 .scene > .layers { position: absolute; inset: 0; height: 100%; }
 
-.stage__foot-left { display: flex; align-items: baseline; gap: var(--space-4); min-width: 0; }
 
-.stage__foot {
-  position: absolute;
-  z-index: 3;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-width: none;
-  padding-inline: var(--stage-margin);
-  padding-block: var(--space-5);
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
 
 /* ==========================================================================
    Panel Layers
@@ -292,109 +278,88 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 .stage__home:focus-visible { outline: var(--hair) solid var(--shade-7); outline-offset: var(--space-2); }
 
 /* ==========================================================================
-   Note
+   Who are you? — the three sheets rise (as on Home), the front line stops, and three cards of what lives on the mountain appear.
+   The open and close button share one place at the bottom (Figma frame 1920 x 1080). The name beside the title goes back to the picker.
    ========================================================================== */
 
-.note {
-  display: inline-block;
-  font-size: var(--type-note);
-  line-height: var(--type-note-lh);
-  color: var(--note-tone);
-  white-space: nowrap;
+.stage__title { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.32em; }   /* a long name drops under the title on narrow screens instead of squeezing it */
+.stage__home { white-space: nowrap; }
+@media (max-width: 768px) { .stage__title { flex-direction: column; align-items: flex-start; } .stage__mtn { margin-top: 0.02em; } }   /* phones: the mountain name always sits under the title, left-aligned */
+.stage__mtn {
+  appearance: none; background: none; border: 0; margin: 0; padding: 0;
+  font: inherit; letter-spacing: 0;
+  font-size: 0.335em;                      /* 56 px beside the 168 px title */
+  line-height: 1.3;
+  color: var(--text);
+  text-decoration: underline; text-underline-offset: 0.12em; text-decoration-thickness: 1px;
+  cursor: pointer;
+  transition: color 300ms var(--ease-wake);
 }
+.stage__mtn:hover { color: var(--shade-7); }
+.stage__mtn:focus-visible { outline: var(--hair) solid var(--shade-7); outline-offset: var(--space-2); }
+.stage__mtn:empty, [data-view="select"] .stage__mtn { display: none; }   /* nothing to draw on the picker (not even an empty box) */
 
-/* ==========================================================================
-   Who are you? — a translucent panel rising from below
-   ========================================================================== */
-
-.sheet-root {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  visibility: hidden;
-  transition: visibility 0s linear var(--dur-sense);
+.stage__foot { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
+.aboutbtn {
+  appearance: none; background: none; border: 0; margin: 0; padding: 0;
+  pointer-events: auto;
+  position: absolute; left: 50%; top: 90.62svh; transform: translateX(-50%);
+  font: inherit; font-size: clamp(20px, 1.98vw, 38px); line-height: 1.29;
+  color: rgba(0, 0, 0, 0.5); white-space: nowrap; cursor: pointer;
+  transition: color 300ms var(--ease-wake);
 }
-.sheet-root.is-open { visibility: visible; transition-delay: 0s; }
+.aboutbtn::before { content: "- "; }
+.aboutbtn::after { content: " -"; }
+.aboutbtn:hover { color: var(--text); }
+.aboutbtn:focus-visible { outline: var(--hair) solid var(--shade-7); outline-offset: var(--space-2); }
 
-.sheet__backdrop { position: absolute; inset: 0; }
+/* the three sheets lift; heights are shares of the screen (Figma open frame: back about 0, middle 156, front 314 px) */
+.layer--back, .layer--mid, .layer--front { transition: transform 1200ms var(--ease-wake), opacity var(--dur-sense) var(--ease-wake); }
+.layers[data-lift] .layer--back { transform: translateY(-8%); }
+.layers[data-lift] .layer--mid { transform: translateY(-19%); }
+.layers[data-lift] .layer--front { transform: translateY(-41.7%); }
+.layer--front .ridge { transition: opacity var(--dur-sense) var(--ease-wake); }
+.layers[data-lift] .layer--front .ridge { opacity: 0; }
+.layers .creature-layer { transition: opacity var(--dur-sense) var(--ease-wake); }
+.layers[data-lift] .creature-layer { opacity: 0; }
 
-.sheet {
+.about {
+  --s: min(calc(100vw / 1920), calc(100svh / 1080));
+  position: absolute; z-index: 2; inset: 0;
+  opacity: 0; visibility: hidden;
+  transition: opacity 500ms var(--ease-wake), visibility 0s linear 500ms;
+}
+.about.is-open { opacity: 1; visibility: visible; transition-delay: 0s; }
+.about__canvas { position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 1920); height: calc(var(--s) * 1080); transform: translate(-50%, -50%); }
+.about__card {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: var(--space-7);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--panel-tone) 70%, transparent);
-  -webkit-backdrop-filter: blur(var(--blur-back));
-  backdrop-filter: blur(var(--blur-back));
-  border-top: var(--hair) solid var(--line);
-  transform: translateY(100%);
-  transition: transform var(--dur-sense) var(--ease-wake);
+  top: calc(var(--s) * 453.03);
+  left: calc(var(--s) * (89.72 + var(--i) * 606.855));
+  width: calc(var(--s) * 526.85);
 }
-.sheet-root.is-open .sheet { transform: translateY(0); }
+.about__img { display: block; width: 100%; aspect-ratio: 526.85 / 296.36; border: 1px solid #c6c6c6; background: var(--surface); overflow: hidden; }
+.about__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about__text { margin: calc(var(--s) * 36) 0 0 0; }   /* text starts at the picture's left edge */
+.about__name { margin: 0; font-weight: 400; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0.45em; }
+.about__en { font-family: var(--font-display, "Instrument Serif", serif); font-size: max(30px, calc(var(--s) * 58)); line-height: 1.1; color: #000; letter-spacing: -0.01em; }
+.about__ko { font-family: var(--font-ko); font-size: max(14px, calc(var(--s) * 24)); color: #b7b7b7; }
+.about__desc { margin: calc(var(--s) * 10) 0 0; max-width: calc(var(--s) * 470); font-family: var(--font-ko); font-size: max(13px, calc(var(--s) * 18)); line-height: 1.55; color: #9a9a9a; word-break: keep-all; }
 
-.sheet__bar {
-  display: flex;
-  justify-content: flex-end;
-  padding-block: var(--space-4) 0;
+@media (max-width: 900px) {
+  .about { overflow-y: auto; overscroll-behavior: contain; inset: var(--about-top, 30svh) 0 72px 0; padding: 14px var(--stage-margin) 24px; }   /* starts under the title, so the cards are cut there when they scroll */
+  .about__canvas { position: static; width: auto; height: auto; transform: none; display: grid; gap: 32px; }
+  .about__card { position: static; width: auto; }
+  .about__text { margin: 14px 0 0 0; }
+  .about__name { display: block; }                                   /* narrow: the Korean name goes under the English one */
+  .about__ko { display: block; margin-top: 2px; }
+  .about__en { font-size: 34px; } .about__ko { font-size: 16px; } .about__desc { font-size: 15px; max-width: none; }
+  .aboutbtn { top: auto; bottom: 22px; }
 }
-
-.sheet__body {
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  column-gap: var(--gutter);
-  padding-block: var(--space-5) var(--space-7);
-  font-family: var(--font-ko);
-  font-size: var(--type-body);
-  line-height: var(--type-body-lh);
-  word-break: keep-all;
-}
-.sheet__text { grid-column: 1 / span 6; }
-.sheet__photos {
-  grid-column: 8 / -1;
-  display: grid;
-  gap: var(--gutter);
-  align-content: start;
-}
-.sheet__h {
-  font-family: var(--font-ko);
-  font-weight: 600;
-  font-size: var(--type-small);
-  line-height: var(--type-small-lh);
-  color: var(--text-muted);
-  margin: var(--space-6) 0 var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--hair) solid var(--line);
-}
-.sheet__h:first-child { margin-top: 0; }
-.sheet__text p + p { margin-top: var(--space-3); }
-
-.photo-slot {
-  aspect-ratio: var(--frame-ratio);
-  border: var(--hair) solid var(--line);
-  background: color-mix(in srgb, var(--surface) 40%, transparent);
-}
-
-.photo-slot img { display: block; width: 100%; height: 100%; object-fit: cover; }
-
-@media (max-width: 1024px) {
-  .sheet__text { grid-column: 1 / -1; }
-  .sheet__photos { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-6); }
-}
-@media (max-width: 768px) {
-  .sheet { top: var(--space-6); }
-}
-
-/* ==========================================================================
-   Reduced motion: the sheet still appears, only without travelling
-   ========================================================================== */
-
 @media (prefers-reduced-motion: reduce) {
-  .sheet { transition-duration: 1ms; }
-  .sheet-root { transition-duration: 1ms; }
+  .layer--back, .layer--mid, .layer--front, .layers .creature-layer, .about { transition-duration: 1ms; }
 }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 
 /* video creatures (Unity loops): the white of the video disappears by multiply; only transform and opacity change */
 .creature--video { will-change: transform, opacity; mix-blend-mode: multiply; }   /* on the box, not the video: the box animates, a child would be blended inside its own group */

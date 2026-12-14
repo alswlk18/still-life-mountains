@@ -140,6 +140,8 @@
   visibility: hidden;
   transition: opacity 400ms var(--ease-wake), visibility 0s linear 400ms, color 300ms var(--ease-wake);
 }
+/* Over the scrolling Concept page the Close sits on its own dark patch with a soft shadow, so it reads on top of the white cards too (a small dark label) */
+.home[data-state="concept"] .home__close { background: rgba(56, 56, 56, 0.94); padding: var(--space-1) 14px; margin-right: -14px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28); }
 .home__close img { display: block; width: 20px; height: 21px; opacity: 0.6; transition: opacity 300ms var(--ease-wake); }
 .home:not([data-state="home"]) .home__close { opacity: 1; visibility: visible; transition-delay: 500ms, 500ms, 0s; }
 @media (hover: hover) and (pointer: fine) { .home__close:hover { color: #fff; } .home__close:hover img { opacity: 1; } }
@@ -283,6 +285,9 @@
 
 @media (max-width: 768px) {
   .home__more { padding-left: 5vw; padding-right: 5vw; }
+  .ds-curves { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }          /* the two easing curves side by side, as wide as the screen allows */
+  .ds-curve { width: auto; min-width: 0; }
+  .ds-curve .ds-val { font-size: 11px; word-break: break-all; }
   .ds-chips { grid-template-columns: repeat(4, 1fr); }
   .ds-mountains { grid-template-columns: repeat(2, 1fr); }
   .ds-states { grid-template-columns: repeat(2, 1fr); }
@@ -425,25 +430,39 @@
 
 @media (prefers-reduced-motion: reduce) { .obj__track, .obj__tab, .obj__arrow { transition-duration: 1ms; } }
 
-/* ---- narrow screens: each page stacks (pictures, then the text) and scrolls up/down by itself; swipe sideways, no arrows ---- */
+/* ---- narrow screens: one screen per page. The picture block is always as tall as the Wire pictures (two 3:4 pictures side by side);
+   Shape's four pictures fill that same height, so widths differ but the heights do not. The text sits below, no box. Swipe sideways, no arrows ---- */
+.obj__track { touch-action: pan-y; }
+.obj__track.is-drag { transition: none; }
 @media (max-width: 768px) {
-  .obj__page { overflow-y: auto; overscroll-behavior: contain; padding: 150px 20px 48px; box-sizing: border-box; }
-  .obj__page > .obj__canvas { position: static; width: auto; height: auto; transform: none; display: grid; gap: 8px; }
-  .obj__page[data-page="0"] > .obj__canvas { grid-template-columns: 362fr 234fr; }
-  .obj__page[data-page="1"] > .obj__canvas, .obj__page[data-page="2"] > .obj__canvas { grid-template-columns: 1fr 1fr; }
-  .obj__img { position: relative; left: auto; top: auto; width: auto; height: auto; }
-  .obj__img--s1 { grid-column: 1; grid-row: 1; aspect-ratio: 362.42 / 255.77; }
+  .object { --ph: calc((100vw - 48px) / 2 * 4 / 3); }                 /* the Wire picture height: (screen - margins - gap) / 2 wide, 3:4 */
+  .obj__page { overflow-y: auto; overscroll-behavior: contain; padding: 136px 20px 24px; box-sizing: border-box; }
+  .obj__page > .obj__canvas { position: relative; left: auto; top: auto; width: auto; height: auto; transform: none; display: grid; gap: 8px; align-content: start; }
+  .obj__page[data-page="0"] > .obj__canvas { grid-template-columns: 362fr 234fr; grid-template-rows: calc((var(--ph) - 8px) / 2) calc((var(--ph) - 8px) / 2) auto; }
+  .obj__page[data-page="1"] > .obj__canvas, .obj__page[data-page="2"] > .obj__canvas { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+  .obj__img, .obj__page[data-page] .obj__img--p1, .obj__page[data-page] .obj__img--p2 { position: relative; left: auto; top: auto; width: auto; height: auto; }
+  .obj__img--s1 { grid-column: 1; grid-row: 1; }
   .obj__img--s3 { grid-column: 2; grid-row: 1; }
-  .obj__img--s2 { grid-column: 1; grid-row: 2; aspect-ratio: 362.42 / 253.95; }
+  .obj__img--s2 { grid-column: 1; grid-row: 2; }
   .obj__img--s4 { grid-column: 2; grid-row: 2; }
-  .obj__img--p1, .obj__img--p2 { aspect-ratio: 299.22 / 398.96; }
-  .obj__text { position: static; width: auto; height: auto; grid-column: 1 / -1; margin-top: 28px; gap: 24px; justify-content: flex-start; white-space: normal; }
-  .obj__num { font-size: 16px; }
-  .obj__title { font-size: 44px; }
-  .obj__body { font-size: 17px; gap: 3px; }
-  .obj__spec { font-size: 15px; gap: 2px; }
-  .obj__code { height: auto; padding: 12px 14px; font-size: 13px; line-height: 22px; overflow-x: auto; }
-
+  .obj__img--p1, .obj__img--p2 { aspect-ratio: 389.79 / 519.72; }
+  .obj__text { position: relative; left: auto; top: auto; width: auto; height: auto; grid-column: 1 / -1; margin-top: 22px; padding: 0; gap: 16px; justify-content: flex-start; white-space: normal; }
+  .obj__num { font-size: 15px; }
+  .obj__title { font-size: 38px; line-height: 1; }
+  .obj__head { display: flex; align-items: baseline; gap: 12px; }
+  .obj__body { font-size: 15px; line-height: 1.4; gap: 2px; }
+  .obj__spec { font-size: 14px; line-height: 1.25; gap: 1px; }
+  .obj__code { height: auto; padding: 9px 12px; font-size: 12px; line-height: 19px; overflow-x: auto; }
+}
+@media (max-width: 768px) and (max-height: 720px) {                     /* short phones: a little tighter so the page still ends on one screen */
+  .obj__page { padding-top: 128px; }
+  .obj__text { margin-top: 14px; gap: 10px; }
+  .obj__title { font-size: 32px; }
+  .obj__body { font-size: 14px; line-height: 1.32; }
+  .obj__spec { font-size: 13px; }
+  .obj__code { padding: 6px 10px; font-size: 11px; line-height: 17px; }
+}
+@media (max-width: 768px) {
   .obj__chrome > .obj__canvas { position: absolute; left: 0; right: 0; top: 0; width: auto; height: auto; transform: none; }
   .obj__tab, .obj__tl, .obj__rule { position: absolute; }
   .obj__tab { top: 78px; gap: 6px; }

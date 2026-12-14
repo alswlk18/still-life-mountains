@@ -166,6 +166,7 @@
     var rest = null;                   // resting height of the front ridge, one value per pixel column
     var buf = [], lastT = 0, started = false;
     var lastB = -1, flowOff = 0;
+    var frozen = false, frozenAt = null;   // lifted (Who are you? open): the front line stops where it is
     var creatureEl = box.querySelector(".creature-layer");
 
     var mountain = null;               // chosen mountain, or null = the default Figma ridges
@@ -261,7 +262,7 @@
     function build() {
       var w = box.clientWidth, h = box.clientHeight;
       if (!w || !h) return;
-      W = w; H = h; dm = damp(w); bleed = num("--layer-bleed", 64);
+      W = w; H = h; dm = damp(w); bleed = Math.max(num("--layer-bleed", 64), h * 0.5);   // deep enough to stay filled when the sheets are lifted (Who are you?)
       recAmp = num("--record-amp", 0.22);
       box.querySelectorAll(":scope > svg").forEach(function (n) { n.remove(); });
       front = null; parts = {};
@@ -372,11 +373,21 @@
         if (!front) return;
         flowOff = isReduced() ? 0 : now * W / (cfg.RIDGE_WINDOW_SEC * 1000);   // deckle moves with the flowing line
         if (tr) advanceTransition(now);
+        if (frozen) { if (frozenAt === null) frozenAt = now; return; }
+        if (frozenAt !== null) {                                 // back from the lift: the line starts again from a flat plain
+          frozenAt = null; started = false; buf = []; lastB = -1;
+        }
         if (isReduced()) {
           if (b !== lastB) { drawStill(b); lastB = b; }
         } else {
           drawFlow(now, b); lastB = b;
         }
+      },
+      // on: the three sheets rise (the CSS moves them, see [data-lift]), the front sheet takes its plain resting shape and its line is hidden; off: back down, the line flows on
+      setLift: function (on) {
+        frozen = !!on;
+        if (frozen && front) { var n = 24, pts = []; for (var i = 0; i <= n; i++) { var x = (i / n) * W; pts.push([x, ridgeY(x, 0)]); } pts.unshift([-0.1 * W, pts[0][1]]); pts.push([1.1 * W, pts[pts.length - 1][1]]); setFront(pts); }   // the front sheet shows its plain shape
+        if (frozen) box.setAttribute("data-lift", "1"); else box.removeAttribute("data-lift");
       },
       // m: a mountain from mountains.json, or null for the default ridges. Back and mid change over ~1200 ms.
       setMountain: function (m, instant) {

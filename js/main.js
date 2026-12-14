@@ -12,13 +12,11 @@
 
   var lamp = SL.createLamp(cfg, reduced);
   var layers = SL.initLayers(document.querySelector("[data-layers]"), cfg, reduced);
-  var applyTones = SL.initTones(document.getElementById("status"));
   var stage = document.querySelector(".stage");
   var select = document.getElementById("select");
   var changeBtn = document.getElementById("change-mountain");
   // ?creature=halla-deer: every creature that comes is this slot (when it belongs to the mountain shown)
   var creatures = SL.initCreatures(document.querySelector(".creature-layer"), { cfg: cfg, isReduced: reduced, pinned: params.get("creature"), placeholder: params.has("placeholder"), resetOrder: params.has("resetorder") });
-  var status = SL.initStatus(document.getElementById("status"));
   // The black home screen comes first. Deep links (?mountain= ?creature= ?select ?test) skip it; ?home brings it back.
   var homeOn = params.has("home") || !(params.has("mountain") || params.has("creature") || params.has("select") || testMode);
   /* ---------- the lamp, as the site controls it ----------
@@ -51,11 +49,17 @@
   });
   if (homeOn) stage.setAttribute("inert", "");
   SL.home = home;
-  var sheet = SL.initSheet(document.getElementById("open-about"), document.getElementById("about"));
+  // Who are you?: the sheets rise, the line and the creatures stop; closing lets the creatures come back if the lamp is awake
+  var about = SL.initAbout({
+    root: document.getElementById("about"), cards: document.getElementById("about-cards"), btn: document.getElementById("open-about"),
+    stage: stage, layers: layers, isReduced: reduced,
+    onOpen: function () { creatures.deactivate(); creatures.setMountain(current ? current.id : null); },
+    onClose: function () { if (lamp.getState() === "ACTIVE") creatures.activate(); }
+  });
 
   SL.lamp = lamp;   // handy for tests and the console
   SL.layers = layers; SL.creatures = creatures;
-  lamp.onChange(function (s) { if (s === "ACTIVE") creatures.activate(); else creatures.deactivate(); });
+  lamp.onChange(function (s) { if (s === "ACTIVE" && !about.isOpen()) creatures.activate(); else creatures.deactivate(); });
 
   /* ---------- mountain: picker, memory, test parameters (?select, ?mountain=, ?creature=) ---------- */
   var current = null;                  // the mountain shown, or null on the picker
@@ -79,13 +83,16 @@
   }
 
   function show(m, instant) {
+    about.close();
     current = m; previewing = null;
     stage.setAttribute("data-view", m ? "main" : "select");
     if (m) { select.setAttribute("inert", ""); } else { select.removeAttribute("inert"); }
     layers.setMountain(m, instant);
     tint(m);
     creatures.setMountain(m ? m.id : null);
-    changeBtn.textContent = m ? m.nameEn : "";
+    changeBtn.textContent = m ? (m.nameShort || m.nameEn) : "";
+    changeBtn.setAttribute("aria-label", m ? m.nameEn + " — choose another mountain" : "");
+    about.render(m);
     if (m && lamp.getState() === "ACTIVE") creatures.activate();
     if (m) changeBtn.blur();
     else { var first = select.querySelector("button"); if (first && !instant) first.focus({ preventScroll: true }); }
@@ -95,14 +102,16 @@
   changeBtn.addEventListener("click", function () { show(null); lampMountain(null); });   // back to the picker: the lamp is its default colour again
 
   // "Still, Life" goes Home: the black fades in, the lamp goes out, and the picker is ready behind it for the next Enter.
-  document.querySelector(".stage__home").addEventListener("click", function () {
+  function goHome() {
     if (home.isShown()) return;
+    about.close();
     setLit(false); lampMountain(null);
     stage.setAttribute("inert", "");
     home.show();
     clearTimeout(homeResetTimer);
     homeResetTimer = setTimeout(function () { show(null, true); }, reduced() ? 0 : 1300);
-  });
+  }
+  document.querySelector(".stage__home").addEventListener("click", goHome);
 
   SL.data.ready.then(function () {
     SL.initSelect(select, function (m) {
@@ -119,14 +128,13 @@
 
   /* ---------- test mode (F8): nothing is read from or written to a server ---------- */
   if (testMode) {
-    status.set("here");
-    var returnTimer = null, held = false, away = false;
+    var returnTimer = null, held = false;
 
     function now() { return performance.now(); }
     function isSpace(e) { return e.code === "Space" || e.key === " "; }
 
     document.addEventListener("keydown", function (e) {
-      if (sheet.isOpen()) return;
+      if (about.isOpen()) return;
       if (isSpace(e)) {
         e.preventDefault();
         if (e.repeat || held || lamp.getState() === "OFF") return;
@@ -135,11 +143,8 @@
         lamp.setState("ACTIVE", now());
       } else if (e.key === "o" || e.key === "O") {      // switch off / on
         clearTimeout(returnTimer); held = false;
-        if (lamp.getState() === "OFF") { lamp.setState("IDLE", now()); status.set(away ? "away" : "here"); }
-        else { lamp.setState("OFF", now()); status.set("resting"); }
-      } else if (e.key === "x" || e.key === "X") {      // host connection lost / back
-        away = !away;
-        status.set(away ? "away" : lamp.getState() === "OFF" ? "resting" : "here");
+        if (lamp.getState() === "OFF") { lamp.setState("IDLE", now()); }
+        else { lamp.setState("OFF", now()); }
       }
     });
     document.addEventListener("keyup", function (e) {
@@ -153,9 +158,8 @@
       }, cfg.RETURN_DELAY_MS);
     });
 
-    console.info("[Still, Life] test mode — Space: hold = ACTIVE, release = RETURNING after 3s · O: lamp off/on · X: host away/back");
+    console.info("[Still, Life] test mode — Space: hold = ACTIVE, release = RETURNING after 3s · O: lamp off/on");
   } else {
-    status.set("away");   // until the first status arrives
     startLive();
   }
 
@@ -177,7 +181,6 @@
     function update() {
       if (!be) return;
       var now = performance.now(), st = eff(last), conn = connectionOf(st);
-      status.set(conn);
 
       if (!joined) {                                  // first status: start from where the lamp is now
         joined = true;
@@ -220,7 +223,6 @@
   /* ---------- frame loop ---------- */
   function tick(t) {
     var b = lamp.brightness(t);
-    applyTones(b);
     layers.frame(t, b);
     creatures.brightness(b);
     requestAnimationFrame(tick);

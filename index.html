@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="css/style.css?v=202612142100">
-<link rel="stylesheet" href="css/home.css?v=202612142210">
+<link rel="stylesheet" href="css/style.css?v=202612142530">
+<link rel="stylesheet" href="css/home.css?v=202612142540">
 </head>
 <body>
 
@@ -35,10 +35,10 @@
         <div class="obj__track">
         <article class="obj__page" data-page="0" aria-label="01 Shape">
           <div class="obj__canvas">
-            <span class="obj__img obj__img--s1"><img src="assets/object/shape-1.jpg" alt="" style="width:134.26%;height:123.56%;left:-11.88%;top:-14.21%"></span>
-            <span class="obj__img obj__img--s2"><img src="assets/object/shape-2.jpg" alt="" style="width:134.26%;height:124.44%;left:-11.88%;top:-14.57%"></span>
-            <span class="obj__img obj__img--s3"><img src="assets/object/shape-3.jpg" alt="" style="width:172%;height:210.02%;left:-28.81%;top:-99.4%"></span>
-            <span class="obj__img obj__img--s4"><img src="assets/object/shape-4.jpg" alt="" style="width:100%;height:124.04%;left:0;top:-24.04%"></span>
+            <span class="obj__img obj__img--s1"><img src="assets/object/shape-1.jpg" alt=""></span>
+            <span class="obj__img obj__img--s2"><img src="assets/object/shape-2.jpg" alt=""></span>
+            <span class="obj__img obj__img--s3"><img src="assets/object/shape-3.jpg" alt=""></span>
+            <span class="obj__img obj__img--s4"><img src="assets/object/shape-4.jpg" alt=""></span>
             <div class="obj__text">
               <div class="obj__head"><p class="obj__num">01</p><h2 class="obj__title">Shape</h2></div>
               <div class="obj__body">
@@ -315,7 +315,7 @@ level = from + (to - from) * s;</code></pre>
 </section>
 
 <main class="stage" data-view="select">
-  <h1 class="stage__title t-display"><button class="stage__home" type="button" aria-label="Still, Life — back to the start">Still, Life</button></h1>
+  <h1 class="stage__title t-display"><button class="stage__home" type="button" aria-label="Still, Life — back to the start">Still, Life</button><button class="stage__mtn" id="change-mountain" type="button"></button></h1>
 
   <!-- Mountain picker: the first screen. Built by js/select.js from assets/mountains.json -->
   <nav class="select" id="select" aria-label="Mountains"></nav>
@@ -327,56 +327,29 @@ level = from + (to - from) * s;</code></pre>
     </div>
   </div>
 
-  <div class="stage__foot wrap">
-    <div class="stage__foot-left">
-      <p class="note" id="status" role="status" aria-live="polite"></p>
-      <button class="textbtn" id="change-mountain" type="button"></button>
-    </div>
-    <button class="textbtn" id="open-about" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="about">Who are you?</button>
+  <!-- Who are you?: three cards for the mountain shown (js/about.js). The sheets rise behind them. -->
+  <section class="about" id="about" aria-label="Who are you?" inert>
+    <div class="about__canvas" id="about-cards"></div>
+  </section>
+
+  <!-- the open and close button: one place -->
+  <div class="stage__foot">
+    <button class="aboutbtn" id="open-about" type="button" aria-expanded="false" aria-controls="about">Who are you?</button>
   </div>
 </main>
-
-<!-- Who are you? — one translucent panel rising from below. Body copy is a draft. -->
-<div class="sheet-root" id="about">
-  <div class="sheet__backdrop"></div>
-  <section class="sheet" role="dialog" aria-modal="true" aria-label="Who are you?">
-    <div class="sheet__bar wrap">
-      <button class="textbtn" type="button" data-sheet-close>Close</button>
-    </div>
-    <div class="sheet__body wrap">
-      <div class="sheet__text">
-        <h2 class="sheet__h">이름</h2>
-        <p>정물화는 곁에 놓인 것들을 그린 그림입니다.</p>
-        <p>Still, Life는 이 이름을 둘로 나눕니다. Still은 움직이지 않는 것의 고요, Life는 그것이 거기 있었음을 알아차리는 순간입니다.</p>
-
-        <h2 class="sheet__h">조명</h2>
-        <p>반투명한 판 너머에 무언가가 머물러 있습니다.</p>
-        <p>내가 움직이면 조명이 서서히 밝아지며 판 너머의 형체가 드러나고, 멈추면 다시 고요로 돌아갑니다.</p>
-
-        <h2 class="sheet__h">이 페이지</h2>
-        <p>이 페이지는 조명과 함께 깨어납니다.</p>
-        <p>아래의 능선은 조명의 밝기를 실시간으로 그린 것이며, 그려진 선은 왼쪽으로 흘러갑니다.</p>
-      </div>
-      <div class="sheet__photos">
-        <figure class="photo-slot" role="img" aria-label="조명 사진 자리 1"></figure>
-        <figure class="photo-slot" role="img" aria-label="조명 사진 자리 2"></figure>
-      </div>
-    </div>
-  </section>
-</div>
 
 <script src="config.js?v=202612141500"></script>
 <script src="js/data.js?v=202612111000"></script>
 <script src="js/lamp.js?v=202612011744"></script>
 <script src="js/ridges.js?v=202612011744"></script>
-<script src="js/layers.js?v=202612142100"></script>
+<script src="js/layers.js?v=202612142350"></script>
 <script src="js/creatures.js?v=202612141900"></script>
 <script src="js/creature-renderers.js?v=202612141900"></script>
 <script src="js/select.js?v=202612142130"></script>
-<script src="js/ui.js?v=202612011744"></script>
+<script src="js/about.js?v=202612142430"></script>
 <script src="js/backend.js?v=202612142100"></script>
-<script src="js/object.js?v=202612142200"></script>
+<script src="js/object.js?v=202612142500"></script>
 <script src="js/home.js?v=202612142200"></script>
-<script src="js/main.js?v=202612142100"></script>
+<script src="js/main.js?v=202612142410"></script>
 </body>
 </html>
