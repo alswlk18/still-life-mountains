@@ -89,6 +89,7 @@
       brightness: function (b) {
         if (!inst) return;
         if (b > 0.001) lit = true;
+        if (inst.fixed) return;                                   // a one-shot has its own fixed fade in / out
         if (lit && b <= 0.001) { removeCurrent(); return; }       // brightness reached 0: clean up
         inst.setBrightness(b);
       },

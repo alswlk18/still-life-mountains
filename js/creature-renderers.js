@@ -224,7 +224,7 @@
       var box = ctx.container;
       var proxy = { onDone: null, _el: null };
       var impl = null, started = false, dead = false, fellBack = false, bright = 0, lit = false;
-      var video = null, sharp = null, syncTimer = null, mode = "single", el = null, anims = [], endTimer = null, guardTimer = null, t0 = 0, L = null;
+      var video = null, sharp = null, syncTimer = null, mode = "single", el = null, anims = [], endTimer = null, guardTimer = null, t0 = 0, L = null, shotRaf = 0;
       var tone = ["dormant", "sensing", "awake"].map(function (s) { return cssNum("--silhouette-opacity-" + s, s === "awake" ? 0.4 : s === "sensing" ? 0.12 : 0); });
       var rnd = function (salt) { return hash01(slot.id, salt); };
       el = document.createElement("div");                    // exists from the start; sized and filled when the meta has arrived
@@ -359,6 +359,19 @@
         t0 = performance.now();
         endTimer = setTimeout(function () { if (dead || fellBack) return; if (proxy.onDone) proxy.onDone(); }, L.dur);
         proxy.layout = L;
+        // A shot has its own fixed timeline, independent of how long the light is held:
+        // fades in over FADE_FULL_MS, plays, fades out over the last FADE_FULL_MS, always 6 s in all.
+        proxy.fixed = true;
+        var FADE = (ctx.config && ctx.config.FADE_FULL_MS) || 1500;
+        var peak = strength(1, tone);
+        el.style.opacity = "0";
+        (function tick() {
+          if (dead || fellBack || !el) return;
+          var t = performance.now() - t0;
+          var a = ctx.reducedMotion ? 1 : Math.min(smooth(0, FADE, t), smooth(0, FADE, L.dur - t));
+          el.style.opacity = (peak * Math.max(0, a)).toFixed(3);
+          shotRaf = requestAnimationFrame(tick);
+        })();
       }
 
       // the soft video is the clock; the sharp one follows it (only while it is visible)
@@ -386,6 +399,7 @@
         bright = b;
         if (impl) { impl.setBrightness(b); return; }
         if (!el || !L) return;
+        if (L.shot) return;                                  // fixed timeline, see buildShot
         var a = strength(b, tone);
         if (L.plant) { var t = performance.now() - t0; a *= Math.min(1, t / 1200, Math.max(0, (L.dur - t) / 1200)); }
         el.style.opacity = a.toFixed(3);
@@ -394,6 +408,7 @@
       proxy.stop = function () {
         if (impl) { impl.stop(); return; }
         clearTimeout(endTimer); clearTimeout(guardTimer); endTimer = guardTimer = null;
+        if (shotRaf) { cancelAnimationFrame(shotRaf); shotRaf = 0; }
         anims.forEach(function (x) { try { x.cancel(); } catch (e) {} }); anims = [];
         clearInterval(syncTimer); syncTimer = null;
         [video, sharp].forEach(function (v) { if (v) { try { v.pause(); } catch (e) {} } });
