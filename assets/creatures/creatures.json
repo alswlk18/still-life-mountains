@@ -66,8 +66,8 @@
       "nameKo": "노루",
       "render": {
         "type": "video",
-        "src": "assets/creatures/halla-deer/loop.mp4",
-        "meta": "assets/creatures/halla-deer/meta.json"
+        "src": "assets/creatures/halla-deer/shot.mp4",
+        "meta": "assets/creatures/halla-deer/shot-meta.json"
       }
     },
     {
@@ -78,8 +78,8 @@
       "nameKo": "제주족제비",
       "render": {
         "type": "video",
-        "src": "assets/creatures/halla-weasel/loop.mp4",
-        "meta": "assets/creatures/halla-weasel/meta.json"
+        "src": "assets/creatures/halla-weasel/shot.mp4",
+        "meta": "assets/creatures/halla-weasel/shot-meta.json"
       }
     },
     {
@@ -90,8 +90,8 @@
       "nameKo": "돌매화나무",
       "render": {
         "type": "video",
-        "src": "assets/creatures/halla-diapensia/loop.mp4",
-        "meta": "assets/creatures/halla-diapensia/meta.json"
+        "src": "assets/creatures/halla-diapensia/shot.mp4",
+        "meta": "assets/creatures/halla-diapensia/shot-meta.json"
       }
     },
     {
@@ -102,8 +102,8 @@
       "nameKo": "산양",
       "render": {
         "type": "video",
-        "src": "assets/creatures/seorak-goral/loop.mp4",
-        "meta": "assets/creatures/seorak-goral/meta.json"
+        "src": "assets/creatures/seorak-goral/shot.mp4",
+        "meta": "assets/creatures/seorak-goral/shot-meta.json"
       }
     },
     {
@@ -114,8 +114,8 @@
       "nameKo": "하늘다람쥐",
       "render": {
         "type": "video",
-        "src": "assets/creatures/seorak-flyingsquirrel/loop.mp4",
-        "meta": "assets/creatures/seorak-flyingsquirrel/meta.json"
+        "src": "assets/creatures/seorak-flyingsquirrel/shot.mp4",
+        "meta": "assets/creatures/seorak-flyingsquirrel/shot-meta.json"
       }
     },
     {
@@ -126,8 +126,8 @@
       "nameKo": "금강초롱꽃",
       "render": {
         "type": "video",
-        "src": "assets/creatures/seorak-bellflower/loop.mp4",
-        "meta": "assets/creatures/seorak-bellflower/meta.json"
+        "src": "assets/creatures/seorak-bellflower/shot.mp4",
+        "meta": "assets/creatures/seorak-bellflower/shot-meta.json"
       }
     },
     {
@@ -138,8 +138,8 @@
       "nameKo": "수리부엉이",
       "render": {
         "type": "video",
-        "src": "assets/creatures/bukhan-owl/loop.mp4",
-        "meta": "assets/creatures/bukhan-owl/meta.json"
+        "src": "assets/creatures/bukhan-owl/shot.mp4",
+        "meta": "assets/creatures/bukhan-owl/shot-meta.json"
       }
     },
     {
@@ -150,8 +150,8 @@
       "nameKo": "삵",
       "render": {
         "type": "video",
-        "src": "assets/creatures/bukhan-leopardcat/loop.mp4",
-        "meta": "assets/creatures/bukhan-leopardcat/meta.json"
+        "src": "assets/creatures/bukhan-leopardcat/shot.mp4",
+        "meta": "assets/creatures/bukhan-leopardcat/shot-meta.json"
       }
     },
     {
@@ -162,8 +162,8 @@
       "nameKo": "소나무",
       "render": {
         "type": "video",
-        "src": "assets/creatures/bukhan-pine/loop.mp4",
-        "meta": "assets/creatures/bukhan-pine/meta.json"
+        "src": "assets/creatures/bukhan-pine/shot.mp4",
+        "meta": "assets/creatures/bukhan-pine/shot-meta.json"
       }
     }
   ]

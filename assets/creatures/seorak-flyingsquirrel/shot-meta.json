@@ -1,0 +1,13 @@
+{
+ "motion": "shot",
+ "loop": false,
+ "fps": 30,
+ "frames": 180,
+ "seconds": 6.0,
+ "width": 960,
+ "height": 540,
+ "renderWidth": 1920,
+ "renderHeight": 1080,
+ "bakedSigma": 20.0,
+ "aspect": 1.7777777777777777
+}
