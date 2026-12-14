@@ -254,6 +254,7 @@
       function build(meta) {
         if (dead || fellBack) return;
         var cw = box.clientWidth || window.innerWidth, ch = box.clientHeight || window.innerHeight;
+        if (meta.motion === "shot") { buildShot(meta, cw, ch); return; }
         var dirRight = true;
         if (meta.motion !== "sway") { dirRight = !flip; flip = !flip; }           // alternate with every animal
         L = layout(slot, meta, cw, ch, dirRight, rnd);
@@ -328,6 +329,35 @@
         if (sharp && !reduced) syncTimer = setInterval(syncSharp, 400);
         t0 = performance.now();
         endTimer = setTimeout(function () { if (dead || fellBack) return; if (proxy.onDone) proxy.onDone(); }, reduced && !L.plant ? 10000 : L.dur);
+        proxy.layout = L;
+      }
+
+      // A "shot": one 6 s video made for the whole layer (composition = the 1920x1080 Figma frame), played once, no travelling
+      // by the page. The Figma layer blur is baked into the file (meta.bakedSigma at 1920 wide, scales with the layer).
+      function buildShot(meta, cw, ch) {
+        var asp = meta.aspect || (16 / 9), Wd = Math.max(cw, ch * asp * 0.55), Hd = Wd / asp;     // wide screens: fill the width; narrow: show the middle part
+        if (Hd < ch) { Hd = ch; Wd = Hd * asp; }
+        L = { shot: true, plant: false, dur: (meta.seconds || 6) * 1000 };
+        el.className += " creature--shot";
+        el.style.width = Wd + "px"; el.style.height = Hd + "px";
+        el.style.left = ((cw - Wd) / 2) + "px"; el.style.top = ((ch - Hd) / 2) + "px"; el.style.bottom = "auto";
+        video = document.createElement("video");
+        video.className = "creature__video";
+        video.muted = true; video.defaultMuted = true; video.setAttribute("muted", "");
+        video.loop = false; video.playsInline = true; video.setAttribute("playsinline", "");
+        video.preload = "auto"; video.setAttribute("aria-hidden", "true"); video.tabIndex = -1;
+        video.disablePictureInPicture = true;
+        video.addEventListener("error", function () { fallback("video error"); });
+        el.appendChild(video);
+        proxy.blurMode = "baked";
+        video.src = render.src;
+        if (!ctx.reducedMotion) {
+          var pp = video.play();
+          if (pp && pp.catch) pp.catch(function (e) { fallback("play() refused: " + (e && e.name)); });
+          guardTimer = setTimeout(function () { if (video && video.readyState < 2) fallback("video did not start"); }, 6000);
+        } else { try { video.currentTime = (meta.seconds || 6) * 0.45; } catch (e) {} }
+        t0 = performance.now();
+        endTimer = setTimeout(function () { if (dead || fellBack) return; if (proxy.onDone) proxy.onDone(); }, L.dur);
         proxy.layout = L;
       }
 

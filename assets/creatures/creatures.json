@@ -30,8 +30,8 @@
       "nameKo": "반달가슴곰",
       "render": {
         "type": "video",
-        "src": "assets/creatures/jiri-bear/loop.mp4",
-        "meta": "assets/creatures/jiri-bear/meta.json"
+        "src": "assets/creatures/jiri-bear/shot.mp4",
+        "meta": "assets/creatures/jiri-bear/shot-meta.json"
       }
     },
     {
@@ -42,8 +42,8 @@
       "nameKo": "수달",
       "render": {
         "type": "video",
-        "src": "assets/creatures/jiri-otter/loop.mp4",
-        "meta": "assets/creatures/jiri-otter/meta.json"
+        "src": "assets/creatures/jiri-otter/shot.mp4",
+        "meta": "assets/creatures/jiri-otter/shot-meta.json"
       }
     },
     {
@@ -54,8 +54,8 @@
       "nameKo": "철쭉",
       "render": {
         "type": "video",
-        "src": "assets/creatures/jiri-azalea/loop.mp4",
-        "meta": "assets/creatures/jiri-azalea/meta.json"
+        "src": "assets/creatures/jiri-azalea/shot.mp4",
+        "meta": "assets/creatures/jiri-azalea/shot-meta.json"
       }
     },
     {
