@@ -2,7 +2,8 @@
    ?sim   plays a fake Arduino instead of a serial port (no hardware needed)
    ?mock  use the in-browser mock server even if Supabase keys are set
    ?warmup=N  (with ?sim) shorten the 30 s warm-up to N seconds, for tests
-   ?off       (with ?sim) the switch is off at boot: the Arduino prints no state line */
+   ?off       (with ?sim) the switch is off at boot: the Arduino prints no state line
+   Lamp colour: the visitors' last mountain -> "C r g b".  Lamp power: Enter lights it, Home switches it off -> "P 1" / "P 0". */
 (function (SL) {
   "use strict";
 
@@ -39,7 +40,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var el = { connect: $("connect"), mode: $("mode"), conn: $("v-conn"), warm: $("v-warm"), state: $("v-state"),
-             server: $("v-server"), color: $("v-color"), beat: $("v-beat"), log: $("log"), warn: $("warn"), browser: $("browser-note") };
+             server: $("v-server"), color: $("v-color"), power: $("v-power"), beat: $("v-beat"), log: $("log"), warn: $("warn"), browser: $("browser-note") };
   var logLines = [], backend = null, warmEnd = 0, warmTimer = null, connected = false, beatTimer = null, lastBeat = 0;
   var writeCount = 0, lastWriteError = "";
 
@@ -95,7 +96,7 @@
     if (!line.trim()) return;
     pushLog(line);
     var p = parseLine(line);
-    if (p.type === "start") { sawStateSinceStart = false; startWarmup(); sendColor(); }   // the Arduino just restarted: it forgot its colour
+    if (p.type === "start") { sawStateSinceStart = false; startWarmup(); sendColor(); sendPower(); }   // the Arduino just restarted: it forgot its colour and starts switched off
     else if (p.type === "warmup-done") { warmupDone(); if (!sawStateSinceStart) sendState("OFF"); }
     else if (p.type === "state") { sawStateSinceStart = true; sendState(p.state); }
   }
@@ -111,16 +112,47 @@
   }
   SL.hostColorLine = function (id) { var keep = mountainId; mountainId = id; var l = colorLine(); mountainId = keep; return l; };   // for tests
 
-  function sendColor() {
-    var line = colorLine();
-    el.color.textContent = (mountainId || "default") + " · " + line.trim();
-    if (SIM) { pushLog("→ " + line.trim()); return; }
-    if (!port || !port.writable) return;                   // not connected: it is sent again at "start"
+  // One line to the Arduino, in order. Not connected: it is sent again when the Arduino says "start".
+  function sendLine(line, what) {
+    if (SIM) { pushLog("→ " + line.trim()); if (SL.simHook) SL.simHook(line); return; }
+    if (!port || !port.writable) return;
     writeChain = writeChain.then(async function () {
       var w = port.writable.getWriter();
       try { await w.write(new TextEncoder().encode(line)); pushLog("→ " + line.trim()); }
       finally { w.releaseLock(); }
-    }).catch(function (e) { warn("Could not send the colour to the Arduino: " + ((e && e.message) || e)); });
+    }).catch(function (e) { warn("Could not send the " + what + " to the Arduino: " + ((e && e.message) || e)); });
+  }
+  function sendColor() {
+    var line = colorLine();
+    el.color.textContent = (mountainId || "default") + " · " + line.trim();
+    sendLine(line, "colour");
+  }
+
+  /* ---------- lamp power: Enter on the site = "P 1", back to Home = "P 0" ---------- */
+
+  var lit = null;                                          // null until the server has said
+  function powerLine() { return "P " + (lit ? 1 : 0) + "\n"; }
+  SL.hostPowerLine = function (on) { var keep = lit; lit = on; var l = powerLine(); lit = keep; return l; };   // for tests
+  function sendPower() {
+    if (lit === null) return;
+    var line = powerLine();
+    el.power.textContent = (lit ? "on" : "off") + " · " + line.trim();
+    sendLine(line, "power command");
+  }
+  function onPower(on) {
+    on = !!on;
+    if (on === lit) return;
+    lit = on; sendPower();
+  }
+  function startPower(be) {
+    be.getPower().then(onPower, function (e) {
+      // no lamp_power table yet (schema.sql section 6): keep the lamp on rather than dark
+      warn("Could not read the lamp power (" + ((e && e.message) || e) + "). Run section 6 of supabase/schema.sql. Until then the lamp stays on.");
+      onPower(true);
+    }).then(function () {
+      be.subscribe(function (msg) { if (msg.kind === "power") onPower(msg.on); });
+      setInterval(function () { be.getPower().then(onPower).catch(function () {}); }, cfg.POLL_MS);   // in case a realtime message was missed
+    });
   }
   function onMountain(id) {
     mountainId = id || null;
@@ -195,7 +227,7 @@
     }
     onConnected("Connected (9600 baud)");
     pushLog("— connected —");
-    sendColor();
+    sendColor(); sendPower();
     readLoop();
   }
 
@@ -236,6 +268,13 @@
     ], period = 20000;
 
     function emit(lines) { lines.forEach(onLine); }
+    // "P 0" / "P 1" from the host: the fake Arduino goes dark / back to IDLE and says so, like the real one
+    var simOn = true;
+    SL.simHook = function (line) {
+      var m = /^P\s+(\d)/.exec(line); if (!m || SWITCH_OFF) return;
+      if (m[1] !== "0" && !simOn) { simOn = true; state = "IDLE"; level = cfg.LEVEL_IDLE; fade = { from: level, to: level, t: 0, dur: 0 }; emit(["-> IDLE"]); }
+      else if (m[1] === "0" && simOn) { simOn = false; state = "OFF"; level = 0; fade = { from: 0, to: 0, t: 0, dur: 0 }; emit(["-> OFF"]); }
+    };
     var SWITCH_OFF = q.has("off");            // ?off: the switch is off at boot, so no state line is ever printed
     emit(SWITCH_OFF ? ["start"] : ["start", "-> IDLE"]);
     var fade = { from: level, to: level, t: 0, dur: 0 };
@@ -245,6 +284,7 @@
       var x = Math.max(0, Math.min(1, (now - fade.t) / fade.dur)); return fade.from + (fade.to - fade.from) * x * x * (3 - 2 * x);
     }
     function apply(step, now) {
+      if (!simOn) return;
       if (step.state) {
         level = levelNow(now); state = step.state;
         fade = { from: level, to: target(state), t: now, dur: cfg.FADE_FULL_MS * Math.abs(target(state) - level) / (cfg.LEVEL_ACTIVE - cfg.LEVEL_IDLE) };
@@ -276,7 +316,7 @@
     SL.createBackend(cfg).then(function (be) {
       backend = be; SL.backend = be; renderServer();
       el.mode.textContent = (SIM ? "simulator · " : "") + (be.kind === "mock" ? "mock server (this browser only)" : "Supabase");
-      startColor(be);
+      startColor(be); startPower(be);
       if (SIM) { el.connect.hidden = true; onConnected("Simulated Arduino"); runSimulator(); }
     }).catch(function (e) { warn("Server setup failed: " + ((e && e.message) || e)); });
     el.connect.addEventListener("click", connectSerial);

@@ -10,13 +10,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="css/style.css?v=202612141800">
-<link rel="stylesheet" href="css/home.css?v=202612142000">
+<link rel="stylesheet" href="css/style.css?v=202612142100">
+<link rel="stylesheet" href="css/home.css?v=202612142210">
 </head>
 <body>
 
 <!-- Home: the black screen before the light. Enter = the mountain picker; Object / Concept lift their sheet and open a panel.
-     Sheets are drawn by js/home.js. The Object panel is empty on purpose (put its content in its .home__panel-body).
+     Sheets are drawn by js/home.js. The Object panel is three pages (js/object.js).
      The Concept panel scrolls: hero text first, then the design system below (cards at the bottom of this block). -->
 <section class="home" id="home" data-state="home" aria-label="Still, Life">
   <div class="home__scroller" id="home-scroller">
@@ -29,8 +29,93 @@
         <button class="home__word home__word--concept" type="button" data-word="concept">Concept</button>
       </nav>
 
-      <section class="home__panel" data-panel="object" aria-label="Object">
-        <div class="home__panel-body"></div>
+      <!-- Object: three pages side by side (Shape / Wire / Light). Pages slide sideways; the tabs and the arrows move between them.
+           Positions are the Figma frame (1920 x 1080) scaled to the screen; narrow screens stack each page (css/home.css). js/object.js. -->
+      <section class="home__panel object" data-panel="object" aria-label="Object">
+        <div class="obj__track">
+        <article class="obj__page" data-page="0" aria-label="01 Shape">
+          <div class="obj__canvas">
+            <span class="obj__img obj__img--s1"><img src="assets/object/shape-1.jpg" alt="" style="width:134.26%;height:123.56%;left:-11.88%;top:-14.21%"></span>
+            <span class="obj__img obj__img--s2"><img src="assets/object/shape-2.jpg" alt="" style="width:134.26%;height:124.44%;left:-11.88%;top:-14.57%"></span>
+            <span class="obj__img obj__img--s3"><img src="assets/object/shape-3.jpg" alt="" style="width:172%;height:210.02%;left:-28.81%;top:-99.4%"></span>
+            <span class="obj__img obj__img--s4"><img src="assets/object/shape-4.jpg" alt="" style="width:100%;height:124.04%;left:0;top:-24.04%"></span>
+            <div class="obj__text">
+              <div class="obj__head"><p class="obj__num">01</p><h2 class="obj__title">Shape</h2></div>
+              <div class="obj__body">
+              <p class="obj__ln">알루미늄 프로파일로 뼈대를 만들고,</p>
+              <p class="obj__ln">그 안에 능선 모양으로 자른</p>
+              <p class="obj__ln">반투명한 판을 끼웠습니다.</p>
+              <p class="obj__ln">판은 반투명 PETG로 출력했습니다.</p>
+              </div>
+              <hr class="obj__hair">
+              <div class="obj__spec">
+              <p>Aluminium profile 2020</p>
+              <p>200 mm ×4 · 60 mm ×12</p>
+              <p>Inner brackets ×28</p>
+              <p>PETG Translucent · Bambu Lab A1</p>
+              <p>100 × 100 × 200 mm</p>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="obj__page" data-page="1" aria-label="02 Wire">
+          <div class="obj__canvas">
+            <span class="obj__img obj__img--p1"><img src="assets/object/wire-1.jpg" alt=""></span>
+            <span class="obj__img obj__img--p2"><img src="assets/object/wire-2.jpg" alt=""></span>
+            <div class="obj__text">
+              <div class="obj__head"><p class="obj__num">02</p><h2 class="obj__title">Wire</h2></div>
+              <div class="obj__body">
+              <p class="obj__ln">아두이노 위에 빵판 쉴드와 12구 LED 링을</p>
+              <p class="obj__ln">사용하여 프로파일의 아래 칸에 넣었습니다.</p>
+              <p class="obj__ln">PIR 센서와 전원 선만 밖으로 내놓은 채</p>
+              <p class="obj__ln">검은 폼보드로 마감했습니다.</p>
+              </div>
+              <pre class="obj__code"><code>float s = t * t * (3.0 - 2.0 * t);
+level = from + (to - from) * s;</code></pre>
+              <div class="obj__spec">
+              <p>Arduino Uno · Proto shield V.5 · PIR sensor (D2)</p>
+              <p>WS2812B 12-LED ring (D6, 330 Ω)</p>
+              <p>Black foam board housing · USB 5V</p>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="obj__page" data-page="2" aria-label="03 Light">
+          <div class="obj__canvas">
+            <span class="obj__img obj__img--p1"><img src="assets/object/light-1.jpg" alt="" style="width:112%;height:112%;left:-3.47%;top:-6%"></span>
+            <span class="obj__img obj__img--p2"><img src="assets/object/light-2.jpg" alt="" style="width:110%;height:110%;left:-3.84%;top:-5%"></span>
+            <div class="obj__text">
+              <div class="obj__head"><p class="obj__num">03</p><h2 class="obj__title">Light</h2></div>
+              <div class="obj__body">
+              <p class="obj__ln">평소에는 고요한 빛으로 머물다가,</p>
+              <p class="obj__ln">움직임이 감지되면 서서히 밝아지고,</p>
+              <p class="obj__ln">움직임이 멈추면 다시 어두워집니다.</p>
+              <p class="obj__ln">조명의 색상은 5가지로 웹에서 조절합니다.</p>
+              </div>
+              <hr class="obj__hair">
+              <div class="obj__spec">
+              <p>Brightness 30 → 250 · Fade 1.5 s · Hold 2 s</p>
+              <p>Colour per mountain (RGB)</p>
+              <p>100 × 100 × 200 mm</p>
+              </div>
+            </div>
+          </div>
+        </article>
+        </div>
+        <div class="obj__chrome">
+          <div class="obj__canvas">
+            <nav class="obj__tabs" aria-label="Object pages">
+              <button class="obj__tab" type="button" data-go="0"><span class="obj__tn">01</span><span class="obj__tt">Shape</span></button>
+              <i class="obj__tl" aria-hidden="true"></i>
+              <button class="obj__tab" type="button" data-go="1"><span class="obj__tn">02</span><span class="obj__tt">Wire</span></button>
+              <i class="obj__tl" aria-hidden="true"></i>
+              <button class="obj__tab" type="button" data-go="2"><span class="obj__tn">03</span><span class="obj__tt">Light</span></button>
+            </nav>
+            <hr class="obj__rule">
+            <button class="obj__arrow obj__arrow--prev" type="button" aria-label="Previous page"><svg viewBox="0 0 43.0416 146.1" width="43.0416" height="146.1" aria-hidden="true" focusable="false"><path d="M42.6086 0.250001L0.577351 73.0498L42.6086 145.85" fill="none" stroke="currentColor"/></svg></button>
+            <button class="obj__arrow obj__arrow--next" type="button" aria-label="Next page"><svg viewBox="0 0 43.0416 146.1" width="43.0416" height="146.1" aria-hidden="true" focusable="false"><path d="M42.6086 0.250001L0.577351 73.0498L42.6086 145.85" fill="none" stroke="currentColor"/></svg></button>
+          </div>
+        </div>
       </section>
 
       <section class="home__panel concept" data-panel="concept" aria-label="Concept">
@@ -230,7 +315,7 @@
 </section>
 
 <main class="stage" data-view="select">
-  <h1 class="stage__title t-display">Still, Life</h1>
+  <h1 class="stage__title t-display"><button class="stage__home" type="button" aria-label="Still, Life — back to the start">Still, Life</button></h1>
 
   <!-- Mountain picker: the first screen. Built by js/select.js from assets/mountains.json -->
   <nav class="select" id="select" aria-label="Mountains"></nav>
@@ -284,13 +369,14 @@
 <script src="js/data.js?v=202612111000"></script>
 <script src="js/lamp.js?v=202612011744"></script>
 <script src="js/ridges.js?v=202612011744"></script>
-<script src="js/layers.js?v=202612141800"></script>
+<script src="js/layers.js?v=202612142100"></script>
 <script src="js/creatures.js?v=202612141900"></script>
 <script src="js/creature-renderers.js?v=202612141900"></script>
-<script src="js/select.js?v=202612011744"></script>
+<script src="js/select.js?v=202612142130"></script>
 <script src="js/ui.js?v=202612011744"></script>
-<script src="js/backend.js?v=202612141800"></script>
-<script src="js/home.js?v=202612141950"></script>
-<script src="js/main.js?v=202612141800"></script>
+<script src="js/backend.js?v=202612142100"></script>
+<script src="js/object.js?v=202612142200"></script>
+<script src="js/home.js?v=202612142200"></script>
+<script src="js/main.js?v=202612142100"></script>
 </body>
 </html>

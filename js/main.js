@@ -21,10 +21,30 @@
   var status = SL.initStatus(document.getElementById("status"));
   // The black home screen comes first. Deep links (?mountain= ?creature= ?select ?test) skip it; ?home brings it back.
   var homeOn = params.has("home") || !(params.has("mountain") || params.has("creature") || params.has("select") || testMode);
+  /* ---------- the lamp, as the site controls it ----------
+     Enter lights it, going back Home switches it off. Only a visitor's own action writes (never a reload or a
+     deep link). In ?test nothing is written. The host page turns these into "P 1" / "P 0" and "C r g b". */
+  var beReady = null;                  // promise of the backend, set when live mode starts
+  var lit = false, litAt = 0, liveUpdate = null;
+  function withBackend(fn) {
+    if (testMode || !beReady) return;
+    beReady.then(function (be) { try { var p = fn(be); if (p && p.catch) p.catch(function () {}); } catch (e) { /* the lamp just does not follow */ } });
+  }
+  function lampMountain(id) { withBackend(function (be) { return be.setMountain(id); }); }
+  function setLit(on) {
+    lit = !!on; litAt = Date.now();
+    withBackend(function (be) { return be.setPower(lit); });
+    if (liveUpdate) liveUpdate();       // the page's own light starts moving at once; the server catches up a moment later
+  }
+  SL.isLit = function () { return lit; };
+
+  var homeResetTimer = 0;
   var home = SL.initHome(document.getElementById("home"), {
     active: homeOn, isReduced: reduced,
-    onEnter: function () {                                    // Enter: the mountain picker underneath
+    onEnter: function () {                                    // Enter: the home fades to white, the lamp comes on, the picker is there
+      clearTimeout(homeResetTimer);
       stage.removeAttribute("inert");
+      setLit(true); lampMountain(null);                       // lit, in the default colour
       var first = select.querySelector("button");
       if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 400);
     }
@@ -49,8 +69,17 @@
     r.setAttribute("data-mountain", m.id);
   }
 
+  // Hover preview on the Enter screen: the back and middle sheets and the page colour take the mountain's, as they
+  // will when it is chosen. The front sheet (the live line) and the lamp stay as they are.
+  var previewing = null;
+  function preview(m) {
+    if (current || m === previewing) return;                  // only on the picker
+    previewing = m;
+    layers.setMountain(m); tint(m);
+  }
+
   function show(m, instant) {
-    current = m;
+    current = m; previewing = null;
     stage.setAttribute("data-view", m ? "main" : "select");
     if (m) { select.setAttribute("inert", ""); } else { select.removeAttribute("inert"); }
     layers.setMountain(m, instant);
@@ -63,14 +92,23 @@
   }
   SL.showMountain = function (id) { show(SL.data.mountain(id), true); };
 
-  changeBtn.addEventListener("click", function () { show(null); });
+  changeBtn.addEventListener("click", function () { show(null); lampMountain(null); });   // back to the picker: the lamp is its default colour again
+
+  // "Still, Life" goes Home: the black fades in, the lamp goes out, and the picker is ready behind it for the next Enter.
+  document.querySelector(".stage__home").addEventListener("click", function () {
+    if (home.isShown()) return;
+    setLit(false); lampMountain(null);
+    stage.setAttribute("inert", "");
+    home.show();
+    clearTimeout(homeResetTimer);
+    homeResetTimer = setTimeout(function () { show(null, true); }, reduced() ? 0 : 1300);
+  });
 
   SL.data.ready.then(function () {
     SL.initSelect(select, function (m) {
       SL.savedMountain.write(m.id); show(m);
-      // Only a pick by the visitor reaches the lamp (never a reload or ?mountain=). The last pick wins.
-      if (!testMode && SL.backend && SL.backend.setMountain) SL.backend.setMountain(m.id).catch(function () {});
-    });
+      lampMountain(m.id);               // only a pick by the visitor reaches the lamp (never a reload or ?mountain=). The last pick wins.
+    }, preview);
     var pin = SL.data.slot(params.get("creature"));
     var start = null;
     if (params.get("mountain")) start = SL.data.mountain(params.get("mountain"));       // not saved
@@ -127,6 +165,9 @@
   function startLive() {
     var be = null, last = null, joined = false;
 
+    // Enter has just lit the lamp but the Arduino has not said so yet: the server still says OFF. Take it as IDLE.
+    function eff(st) { return (st && lit && st.state === "OFF") ? { state: "IDLE", changedAt: st.changedAt, seenAt: st.seenAt } : st; }
+
     function connectionOf(st) {
       if (!st || !st.seenAt) return "away";
       if (be.serverNow() - st.seenAt > cfg.AWAY_AFTER_MS) return "away";
@@ -135,31 +176,39 @@
 
     function update() {
       if (!be) return;
-      var now = performance.now(), conn = connectionOf(last);
+      var now = performance.now(), st = eff(last), conn = connectionOf(st);
       status.set(conn);
 
       if (!joined) {                                  // first status: start from where the lamp is now
         joined = true;
-        if (conn === "away" || !last) lamp.jumpTo("IDLE", 0, now);
-        else lamp.jumpTo(last.state, Math.max(0, be.serverNow() - last.changedAt), now);
+        if (conn === "away" || !st) lamp.jumpTo("IDLE", 0, now);
+        else lamp.jumpTo(st.state, Math.max(0, be.serverNow() - st.changedAt), now);
         return;
       }
       var cur = lamp.getState();
       if (conn === "away") {                          // no host: settle back to calm
         if (cur === "ACTIVE") lamp.setState("RETURNING", now);
         else if (cur === "OFF") lamp.setState("IDLE", now);
-      } else if (last && last.state !== cur) {
-        lamp.setState(last.state, now);
+      } else if (st && st.state !== cur) {
+        lamp.setState(st.state, now);
       }
     }
 
     function refresh() {
-      return be.getStatus().then(function (st) { last = st; update(); }).catch(function () {});
+      return be.getStatus().then(function (st) { last = st; update(); }).catch(function () {})
+        .then(function () { return be.getPower(); }).then(function (on) {
+          if (Date.now() - litAt > 5000) { lit = on; update(); }     // not right after our own write: the read may be older than it
+        }).catch(function () {});
     }
 
-    SL.createBackend(cfg).then(function (backend) {
+    liveUpdate = update;
+    beReady = SL.createBackend(cfg);
+    beReady.then(function (backend) {
       be = backend; SL.backend = backend;
-      be.subscribe(function (msg) { if (msg.kind === "status" && msg.status) { last = msg.status; update(); } });
+      be.subscribe(function (msg) {
+        if (msg.kind === "status" && msg.status) { last = msg.status; update(); }
+        else if (msg.kind === "power") { lit = !!msg.on; update(); }
+      });
       return refresh();
     }).then(function () {
       setInterval(update, 1000);                      // freshness changes with time, not only with messages

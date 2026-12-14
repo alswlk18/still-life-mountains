@@ -108,6 +108,8 @@
       if (!raf) raf = requestAnimationFrame(frame);
     }
 
+    var obj = SL.initObject ? SL.initObject(root.querySelector(".object")) : null;   // the Object pages (js/object.js)
+
     var lastWord = null;
     function setState(name, instant) {
       state = name;
@@ -128,6 +130,7 @@
     function open(name) {
       if (left || (name !== "object" && name !== "concept")) return;
       lastWord = root.querySelector("[data-word='" + name + "']");
+      if (name === "object" && obj) obj.reset();                  // always from 01
       setState(name);
       var closeBtn = root.querySelector(".home__close");
       setTimeout(function () { closeBtn.focus({ preventScroll: true }); }, 50);
@@ -145,19 +148,27 @@
       } else back();
     }
 
-    // Enter: the home screen fades away and the mountain picker underneath is there.
+    // Enter: the black fades to white (the picker is underneath) over FADE_MS, the same time the lamp takes to come on.
+    var FADE_MS = 1200, leaveTimer = 0;
     function leave() {
       if (left) return;
       left = true;
       root.classList.add("is-leaving");
       var done = function () { root.hidden = true; root.setAttribute("inert", ""); };
-      if (isReduced()) done(); else setTimeout(done, 700);
+      clearTimeout(leaveTimer);
+      if (isReduced()) done(); else leaveTimer = setTimeout(done, FADE_MS + 50);
       if (opts.onEnter) opts.onEnter();
     }
-    function show() {                                          // coming back (not used by the page yet)
+    // Back to Home: the black fades in over the page.
+    function show() {
+      if (!left) return;
+      clearTimeout(leaveTimer);
       left = false; root.hidden = false; root.removeAttribute("inert");
       setState("home", true);
-      requestAnimationFrame(function () { root.classList.remove("is-leaving"); });
+      if (scroller) scroller.scrollTop = 0;
+      void root.offsetWidth;                                   // the element was display:none: start the fade from its hidden look
+      root.classList.remove("is-leaving");
+      setTimeout(function () { var w = root.querySelector("[data-word='enter']"); if (w && !left) w.focus({ preventScroll: true }); }, 100);
     }
 
     function press(sheet) {
@@ -203,6 +214,6 @@
     setState("home", true);
     if (opts.active === false) { left = true; root.hidden = true; root.setAttribute("inert", ""); }
 
-    return { state: function () { return state; }, open: open, close: close, leave: leave, show: show, isShown: function () { return !left; } };
+    return { object: obj, state: function () { return state; }, open: open, close: close, leave: leave, show: show, isShown: function () { return !left; } };
   };
 })(window.SL = window.SL || {});

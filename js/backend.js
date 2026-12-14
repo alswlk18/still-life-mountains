@@ -11,9 +11,11 @@
    be.heartbeat()               host: "I am still here" (refreshes seen_at)
    be.getStatus()               -> { state, changedAt, seenAt } (ms since epoch, server clock) or null
    be.subscribe(callback)       callback({ kind: "status", status }) / callback({ kind: "event", event }); returns unsubscribe
-   be.setMountain(id)           site: a visitor picked this mountain (the lamp takes its colour); last pick wins
+   be.setMountain(id)           site: a visitor picked this mountain (the lamp takes its colour); last pick wins. null = the default colour
    be.getMountain()             -> mountain id or null
-   (subscribe also delivers { kind: "mountain", mountain })
+   be.setPower(on)              site: Enter lights the lamp, going back Home switches it off (the host sends "P 1" / "P 0")
+   be.getPower()                -> true / false (false when nobody has lit it)
+   (subscribe also delivers { kind: "mountain", mountain } and { kind: "power", on })
    be.cleanup()                 host: delete lamp_events older than EVENT_KEEP_DAYS
    be.serverNow()               "now" on the server's clock, so a phone with a wrong clock still judges freshness correctly
 */
@@ -25,7 +27,7 @@
   /* ---------- Mock ---------- */
 
   function createMock() {
-    var KEY_STATUS = "sl.mock.status", KEY_EVENTS = "sl.mock.events", KEY_MTN = "sl.mock.mountain", CHANNEL = "sl-mock";
+    var KEY_STATUS = "sl.mock.status", KEY_EVENTS = "sl.mock.events", KEY_MTN = "sl.mock.mountain", KEY_PWR = "sl.mock.power", CHANNEL = "sl-mock";
     var chan = ("BroadcastChannel" in window) ? new BroadcastChannel(CHANNEL) : null;
     var listeners = [], lastState = null;
 
@@ -64,12 +66,20 @@
       },
       heartbeat: function () { putStatus({ seenAt: Date.now() }); return Promise.resolve(); },
       setMountain: function (id) {
-        if (!id || typeof id !== "string") return Promise.reject(new Error("unknown mountain"));
+        if (id !== null && (!id || typeof id !== "string")) return Promise.reject(new Error("unknown mountain"));
         write(KEY_MTN, id);
-        send({ kind: "mountain", mountain: id });
+        var msg = { kind: "mountain", mountain: id };
+        send(msg); emit(msg);                                   // BroadcastChannel does not echo to the sender's own tab
         return Promise.resolve(true);
       },
       getMountain: function () { return Promise.resolve(read(KEY_MTN, null)); },
+      setPower: function (on) {
+        write(KEY_PWR, !!on);
+        var msg = { kind: "power", on: !!on };
+        send(msg); emit(msg);
+        return Promise.resolve(true);
+      },
+      getPower: function () { return Promise.resolve(read(KEY_PWR, false) === true); },
       getStatus: function () {
         var st = read(KEY_STATUS, null);
         return Promise.resolve(st);
@@ -142,8 +152,16 @@
           // lamp_mountain is a separate table on purpose: updating lamp_status would refresh seen_at
           // and make a visitor's click look like a sign of life from the host.
           setMountain: function (id) {
-            if (!id || typeof id !== "string") return Promise.reject(new Error("unknown mountain"));
+            if (id !== null && (!id || typeof id !== "string")) return Promise.reject(new Error("unknown mountain"));
             return sb.from("lamp_mountain").update({ mountain: id }).eq("id", 1).then(fail).then(function () { return true; });
+          },
+          // lamp_power: its own table too (a visitor's Enter must not look like a sign of life from the host)
+          setPower: function (on) {
+            return sb.from("lamp_power").update({ lit: !!on }).eq("id", 1).then(fail).then(function () { return true; });
+          },
+          getPower: function () {
+            return sb.from("lamp_power").select("lit").eq("id", 1).maybeSingle()
+              .then(fail).then(function (r) { return !!(r.data && r.data.lit); });
           },
           getMountain: function () {
             return sb.from("lamp_mountain").select("mountain").eq("id", 1).maybeSingle()
@@ -163,6 +181,9 @@
               })
               .on("postgres_changes", { event: "*", schema: "public", table: "lamp_mountain" }, function (p) {
                 if (p.new) fn({ kind: "mountain", mountain: p.new.mountain || null });
+              })
+              .on("postgres_changes", { event: "*", schema: "public", table: "lamp_power" }, function (p) {
+                if (p.new) fn({ kind: "power", on: !!p.new.lit });
               })
               .subscribe();
             return function () { sb.removeChannel(ch); };

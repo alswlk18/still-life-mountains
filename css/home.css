@@ -11,7 +11,7 @@
   background: #000;
   color: #fff;
   overflow: hidden;
-  transition: opacity 700ms var(--ease-wake);
+  transition: opacity 1200ms var(--ease-wake);   /* black <-> white: as long as the lamp takes to come on (js/home.js FADE_MS) */
 }
 .home[hidden] { display: none; }
 
@@ -290,4 +290,171 @@
   .ds-two--type, .ds-two--space, .ds-two--motion { grid-template-columns: 1fr; }
   .ds-time { grid-template-columns: 96px 1fr 64px; }
   .concept__pair { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+}
+
+
+/* ==========================================================================
+   Object panel — three pages side by side (Figma frames "Object", 1920 x 1080).
+   Everything is the Figma frame scaled by --s (the smaller of width/1920 and height/1080) on a centred canvas,
+   so the proportions never change. The pages slide sideways inside .obj__track. Narrow screens: see the end.
+   ========================================================================== */
+.object { --s: min(calc(100vw / 1920), calc(100svh / 1080)); overflow: hidden; }
+.obj__track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  touch-action: pan-y;                                  /* a sideways swipe is ours (js/object.js); up/down still scrolls */
+  transition: transform 1200ms var(--ease-wake);
+}
+.obj__track.is-instant { transition: none; }
+.obj__page { position: relative; flex: 0 0 100%; height: 100%; }
+.obj__canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--s) * 1920);
+  height: calc(var(--s) * 1080);
+  transform: translate(-50%, -50%);
+}
+
+/* ---- pictures: 1px #efefef frame, the photo cropped inside it as in the Figma frame (the crop is inline on each img) ---- */
+.obj__img { position: absolute; box-sizing: border-box; overflow: hidden; border: 1px solid #efefef; }
+.obj__img img { position: absolute; display: block; max-width: none; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.obj__img--s1 { left: calc(var(--s) * 322.81); top: calc(var(--s) * 326.14); width: calc(var(--s) * 362.42); height: calc(var(--s) * 255.77); }
+.obj__img--s2 { left: calc(var(--s) * 322.81); top: calc(var(--s) * 591.91); width: calc(var(--s) * 362.42); height: calc(var(--s) * 253.95); }
+.obj__img--s3 { left: calc(var(--s) * 695.23); top: calc(var(--s) * 326.14); width: calc(var(--s) * 234.22); height: calc(var(--s) * 255.77); }
+.obj__img--s4 { left: calc(var(--s) * 695.23); top: calc(var(--s) * 591.91); width: calc(var(--s) * 236.26); height: calc(var(--s) * 253.95); }
+/* Wire and Light: two tall pictures (3:4), larger than the first version (Figma, updated) */
+.obj__page[data-page="1"] .obj__img--p1 { left: calc(var(--s) * 230.69); top: calc(var(--s) * 326.14); width: calc(var(--s) * 389.79); height: calc(var(--s) * 519.72); }
+.obj__page[data-page="1"] .obj__img--p2 { left: calc(var(--s) * 633.81); top: calc(var(--s) * 326.14); width: calc(var(--s) * 389.79); height: calc(var(--s) * 519.72); }
+.obj__page[data-page="2"] .obj__img--p1 { left: calc(var(--s) * 230.14); top: calc(var(--s) * 325.78); width: calc(var(--s) * 390.33); height: calc(var(--s) * 520.44); }
+.obj__page[data-page="2"] .obj__img--p2 { left: calc(var(--s) * 633.82); top: calc(var(--s) * 325.78); width: calc(var(--s) * 390.33); height: calc(var(--s) * 520.44); }
+
+/* ---- text column: number + title, four lines, a hairline (or the code box), the specs ---- */
+.obj__text {
+  position: absolute;
+  left: calc(var(--s) * 1104.91);
+  top: calc(var(--s) * 322);
+  width: calc(var(--s) * 503.37);
+  height: calc(var(--s) * 528);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;                       /* the gaps come out as in Figma */
+  white-space: nowrap;
+}
+.obj__num { margin: 0; font-family: var(--font); font-size: calc(var(--s) * 24); line-height: normal; color: #b7b7b7; }
+.obj__title { margin: 0; font-family: var(--font); font-weight: 400; font-size: calc(var(--s) * 64); line-height: normal; letter-spacing: 0; color: #fff; }
+.obj__body { display: flex; flex-direction: column; gap: calc(var(--s) * 5); font-family: var(--font-ko); font-size: calc(var(--s) * 24); line-height: normal; color: #fff; }
+.obj__body p { margin: 0; }
+.obj__hair { width: 100%; height: 0; margin: 0; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.25); }
+.obj__code {
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(var(--s) * 88);
+  margin: 0;
+  padding: calc(var(--s) * 14) calc(var(--s) * 20) 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-family: Menlo, ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+  font-size: calc(var(--s) * 17);
+  line-height: calc(var(--s) * 30);
+  color: rgba(255, 255, 255, 0.85);
+  white-space: pre;
+}
+.obj__code code { font: inherit; }
+.obj__spec { display: flex; flex-direction: column; gap: calc(var(--s) * 3); font-family: var(--font); font-size: calc(var(--s) * 20); line-height: normal; color: #b7b7b7; }
+.obj__spec p { margin: 0; }
+
+/* ---- the tabs, the line under them and the arrows: they stay while the pages slide ---- */
+.obj__chrome { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.obj__chrome > .obj__canvas > * { pointer-events: auto; }
+.obj__tab {
+  appearance: none;
+  position: absolute;
+  top: calc(var(--s) * 173.77);
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--s) * 17);
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  line-height: normal;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.38);                      /* the pages that are not showing */
+  cursor: pointer;
+  transition: color 300ms var(--ease-wake);
+}
+.obj__tab:nth-of-type(1) { left: calc(var(--s) * 120); }
+.obj__tab:nth-of-type(2) { left: calc(var(--s) * 337); }
+.obj__tab:nth-of-type(3) { left: calc(var(--s) * 541); }
+.obj__tn { font-family: var(--font); font-size: calc(var(--s) * 20); }
+.obj__tt { font-family: var(--font); font-size: calc(var(--s) * 28); }
+.obj__tab.is-on { color: #fff; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .obj__tab:hover { color: #fff; } }
+.obj__tab:active { color: #fff; transition-duration: 80ms; }
+.obj__tab:focus-visible { color: #fff; outline: var(--hair) solid #fff; outline-offset: 6px; }
+.obj__tl { position: absolute; top: calc(var(--s) * 193.77); width: calc(var(--s) * 80); height: 0; border-top: 1px solid rgba(255, 255, 255, 0.3); }
+.obj__tl:nth-of-type(1) { left: calc(var(--s) * 243); }
+.obj__tl:nth-of-type(2) { left: calc(var(--s) * 447); }
+.obj__rule { position: absolute; left: calc(var(--s) * 120); top: calc(var(--s) * 241.77); width: calc(var(--s) * 1680); height: 0; margin: 0; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.25); }
+
+.obj__arrow {
+  appearance: none;
+  position: absolute;
+  top: calc(var(--s) * 513.2);
+  width: calc(var(--s) * 42.03);
+  height: calc(var(--s) * 145.6);
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: color 300ms var(--ease-wake), opacity 400ms var(--ease-wake);
+}
+.obj__arrow svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.obj__arrow--prev { left: calc(var(--s) * 103.73); }
+.obj__arrow--next { left: calc(var(--s) * 1754.45); }
+.obj__arrow--next svg { transform: scaleX(-1); }
+.obj__arrow::after { content: ""; position: absolute; inset: -12% -60%; }   /* a bigger target than the thin line */
+.obj__arrow.is-off { opacity: 0; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { .obj__arrow:hover { color: rgba(255, 255, 255, 0.75); } }
+.obj__arrow:active { color: #fff; transition-duration: 80ms; }
+.obj__arrow:focus-visible { color: #fff; outline: var(--hair) solid #fff; outline-offset: 8px; }
+
+@media (prefers-reduced-motion: reduce) { .obj__track, .obj__tab, .obj__arrow { transition-duration: 1ms; } }
+
+/* ---- narrow screens: each page stacks (pictures, then the text) and scrolls up/down by itself; swipe sideways, no arrows ---- */
+@media (max-width: 768px) {
+  .obj__page { overflow-y: auto; overscroll-behavior: contain; padding: 150px 20px 48px; box-sizing: border-box; }
+  .obj__page > .obj__canvas { position: static; width: auto; height: auto; transform: none; display: grid; gap: 8px; }
+  .obj__page[data-page="0"] > .obj__canvas { grid-template-columns: 362fr 234fr; }
+  .obj__page[data-page="1"] > .obj__canvas, .obj__page[data-page="2"] > .obj__canvas { grid-template-columns: 1fr 1fr; }
+  .obj__img { position: relative; left: auto; top: auto; width: auto; height: auto; }
+  .obj__img--s1 { grid-column: 1; grid-row: 1; aspect-ratio: 362.42 / 255.77; }
+  .obj__img--s3 { grid-column: 2; grid-row: 1; }
+  .obj__img--s2 { grid-column: 1; grid-row: 2; aspect-ratio: 362.42 / 253.95; }
+  .obj__img--s4 { grid-column: 2; grid-row: 2; }
+  .obj__img--p1, .obj__img--p2 { aspect-ratio: 299.22 / 398.96; }
+  .obj__text { position: static; width: auto; height: auto; grid-column: 1 / -1; margin-top: 28px; gap: 24px; justify-content: flex-start; white-space: normal; }
+  .obj__num { font-size: 16px; }
+  .obj__title { font-size: 44px; }
+  .obj__body { font-size: 17px; gap: 3px; }
+  .obj__spec { font-size: 15px; gap: 2px; }
+  .obj__code { height: auto; padding: 12px 14px; font-size: 13px; line-height: 22px; overflow-x: auto; }
+
+  .obj__chrome > .obj__canvas { position: absolute; left: 0; right: 0; top: 0; width: auto; height: auto; transform: none; }
+  .obj__tab, .obj__tl, .obj__rule { position: absolute; }
+  .obj__tab { top: 78px; gap: 6px; }
+  .obj__tab:nth-of-type(1) { left: 20px; }
+  .obj__tab:nth-of-type(2) { left: 128px; }
+  .obj__tab:nth-of-type(3) { left: 232px; }
+  .obj__tn { font-size: 13px; }
+  .obj__tt { font-size: 20px; }
+  .obj__tl { top: 93px; width: 14px; }
+  .obj__tl:nth-of-type(1) { left: 88px; }
+  .obj__tl:nth-of-type(2) { left: 196px; }
+  .obj__rule { left: 20px; right: 20px; top: 120px; width: auto; }
+  .obj__arrow { display: none; }
 }

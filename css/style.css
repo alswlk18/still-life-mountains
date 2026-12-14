@@ -225,7 +225,6 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 .layer--back { filter: blur(var(--blur-back)); will-change: transform; }   /* own layer: the blur is cached while the front ridge moves */
 .layer--mid { filter: blur(var(--blur-mid)); will-change: transform; }
 .layer--front { filter: blur(var(--blur-front)); will-change: contents; transition: opacity var(--dur-sense) var(--ease-wake); }
-[data-view="select"] .layer--front { opacity: 0; }   /* the picker shows only the back and middle layers */
 
 /* Creatures: between the back and middle layers; the middle layer's top edge covers their feet */
 .creature-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -247,21 +246,15 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 /* Plain translucent white sheets (tone and opacity from --panel-tone / --panel-opacity, set on .layers .body above) */
 
 /* ==========================================================================
-   Mountain picker — the first screen: 2x2, one screen, no scroll. All four outlines share one scale.
+   Mountain picker (the Enter screen): four short names along the bottom, on the front sheet (Figma frame 1920 x 1080).
+   Pointing at a name previews the mountain (main.js); the names themselves only darken.
    ========================================================================== */
 
 .select {
   position: absolute;
   z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: calc(var(--title-top) + var(--type-display) * var(--type-display-lh) + var(--space-4));
-  padding: 0 var(--stage-margin) var(--space-5);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: var(--gutter);
+  inset: 0;
+  pointer-events: none;           /* only the names take presses; the sheets stay clear */
   opacity: 0;
   visibility: hidden;
   transition: opacity var(--dur-sense) var(--ease-wake), visibility 0s linear var(--dur-sense);
@@ -271,26 +264,32 @@ h1, h2, p, figure { margin: 0; padding: 0; font-weight: 400; }
 
 .select__cell {
   appearance: none;
+  position: absolute;
+  top: 85.28svh;                  /* 921 px of 1080 */
+  left: var(--x);
+  pointer-events: auto;
   background: none;
   border: 0;
   margin: 0;
   padding: 0;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  text-align: left;
   font: inherit;
+  font-size: clamp(20px, 3.222vw, 62px);   /* 61.87 px at 1920, like the words on the Home screen */
+  line-height: 1.29;
+  color: #7e7e7e;                 /* the grey of the names in the Figma frame */
   cursor: pointer;
-  color: var(--text-muted);
-  --outline: var(--text-faint);
+  transition: color 300ms var(--ease-wake);
 }
-.select__cell:hover, .select__cell:focus-visible { color: var(--text); --outline: var(--text-muted); }
+.select__cell:hover, .select__cell:focus-visible { color: var(--text); }
 .select__cell:focus-visible { outline: var(--hair) solid var(--shade-7); outline-offset: var(--space-1); }
-.select__outline { display: block; flex: 1 1 0; min-height: 0; width: 100%; overflow: visible; }
-.select__outline path { fill: none; stroke: var(--outline); stroke-width: var(--hair); vector-effect: non-scaling-stroke; }
-.select__name { padding-top: var(--space-2); font-size: var(--type-h3); line-height: var(--type-h3-lh); }
+@media (hover: none) { .select__cell:hover { color: #7e7e7e; } .select__cell:active { color: var(--text); } }   /* touch: dark only while pressed */
+.select__name { display: block; white-space: nowrap; }
+@media (max-width: 768px) {
+  .select { display: flex; align-items: flex-start; justify-content: space-between; padding: 85.28svh var(--stage-margin) 0; }
+  .select__cell { position: static; }
+}
+
+.stage__home { appearance: none; background: none; border: 0; margin: 0; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; cursor: pointer; }
+.stage__home:focus-visible { outline: var(--hair) solid var(--shade-7); outline-offset: var(--space-2); }
 
 /* ==========================================================================
    Note
